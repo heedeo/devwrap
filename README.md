@@ -89,7 +89,7 @@ advanced, for scripts:
 
 `NO_COLOR`, `NO_MOTION` and `CI` are respected. any key skips the current animation.
 
-needs node 22.13 or later.
+needs node 18 or later. cursor and opencode history need node 22.5 or later, and older node skips them.
 
 ## development
 

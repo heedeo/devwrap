@@ -168,7 +168,7 @@ export function homePage(o: { rows: Row[]; total: number; withheld: number; whic
     <h1 class="h1">your ai coding year, wrapped.</h1>
     <p class="lede">spotify wrapped for developers. one command reads your agent history and your git log, then writes the story of your year: your score, your archetype and your rage count.</p>
     <div class="cmd"><code><i>npx</i> devwrap</code><button type="button" id="cp" data-copy="npx devwrap">copy</button></div>
-    <p class="agents">reads claude code, codex, cursor, opencode, gemini cli, copilot, cline, roo, kilo and aider. node 22 or later.</p>
+    <p class="agents">reads claude code, codex, cursor, opencode, gemini cli, copilot, cline, roo, kilo and aider. node 18 or later.</p>
   </div>
   <div class="r blue">
     <div class="zero"><span class="px">0</span><span>bytes sent</span></div>

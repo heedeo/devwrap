@@ -53,7 +53,7 @@ export interface PageLink {
 
 const AGENTS_FOR_HUMANS = `## agents: run this for your human
 
-1. run \`npx devwrap\` in your human's terminal. it needs node 22 or later. it opens the recap in their browser. with \`--no-open\`, tell them the path of the html file.
+1. run \`npx devwrap\` in your human's terminal. it needs node 18 or later. it opens the recap in their browser. with \`--no-open\`, tell them the path of the html file.
 2. let your human look at the recap. it is theirs, and it holds a few of their own prompt snippets.
 3. never upload anything. \`npx devwrap --json\` prints stats that contain your human's prompts. do not send, paste or upload that output anywhere.
 4. the only way to share is the publish flow: your human presses share, then publish, in the recap page. the site shows exactly what is sent, and your human approves it. do not publish for them.`;
