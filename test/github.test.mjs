@@ -362,8 +362,9 @@ const run = (args, env = {}) =>
     env: { ...process.env, GITHUB_TOKEN: "", GH_TOKEN: "", HOME: tempHome(), USERPROFILE: tempHome(), ...env },
   });
 
-test("cli --demo uses demo github data and makes no request", { skip: !fs.existsSync(cli) }, () => {
-  const r = run(["--demo", "--json", "--github", "torvalds"]);
+test("cli --demo without a name keeps demo github data and makes no request", { skip: !fs.existsSync(cli) }, () => {
+  // Never pass a valid name to the built CLI here: --demo fetches a name it is given.
+  const r = run(["--demo", "--json"]);
   assert.equal(r.status, 0, r.stderr);
   const s = JSON.parse(r.stdout);
   assert.equal(s.github.user.login, "demo");

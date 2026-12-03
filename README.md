@@ -30,18 +30,18 @@ this is a security company's tool, so the rules are strict.
 
 add your public github year to the recap: contributions, pull requests, reviews, your streak, top repos, top languages, new repos and a title like "the pr machine".
 
-```sh
-npx devwrapped --github <username>
-```
+run `npx devwrapped`. before the scan, it asks once for your github username. type it, or press esc to skip.
 
-- it calls `api.github.com` only when you give a username, with `--github <user>` or at the prompt after the local scan. press enter at the prompt to skip. `--no-github` turns the prompt off.
-- it prints `fetching public github data for <user> from api.github.com` before the first request.
+- it calls `api.github.com` only when you give a username. press esc, or enter on an empty box, to skip.
+- it can suggest a name: the owner of the `github.com` origin remote of the folder you run it in (`git remote get-url origin`). it prints only the owner name, never the remote url. it reads no gh config and no credential file.
+- the prompt shows only in an interactive terminal. with no tty, or with `CI` set, it skips the prompt and prints plain lines.
+- it prints `fetching public github data for <user> from api.github.com` before the first request. the fetch runs next to the local scan.
 - it sends github only your username, plus your token if one is set. nothing from your local scan leaves your machine.
 - it reads `$GITHUB_TOKEN` or `$GH_TOKEN` if set, and then uses the graphql api. it reads no other credential and does not run `gh`. the token is never printed, stored or written into the html.
 - without a token it uses the public rest api. github does not give the contribution calendar, reviews or private counts there, so those show as unknown, never as zero. the tokenless api allows 60 requests an hour and 10 searches a minute.
 - with a token, private repo names are left out. only counts are kept.
 - if github fails (no such user, rate limit, no network), the recap still runs without it.
-- `--demo` uses made-up github data and makes no request.
+- `--demo` reads nothing from disk. it calls github only when you give a name. if you skip, it shows made-up github data and makes no request.
 
 ## what it reads
 
@@ -78,9 +78,16 @@ npx devwrapped --github <username>
 --no-open       write the recap but do not open the browser
 --json          print the stats as json (contains your prompts, keep it private)
 --demo          synthetic demo data, reads nothing from disk
---github <user> add your public github year from api.github.com (opt-in)
+```
+
+advanced, for scripts:
+
+```
+--github <user> add the public github year for <user>, without the prompt
 --no-github     do not ask for a github username
 ```
+
+`NO_COLOR`, `NO_MOTION` and `CI` are respected. any key skips the current animation.
 
 needs node 22.13 or later.
 
@@ -97,6 +104,7 @@ npm run prices      # refresh src/prices.json from litellm
 - `src/providers/` one parser per agent
 - `src/collect.ts` turns everything into one `Stats` object (`src/types.ts`)
 - `src/github.ts` the opt-in github year. fetch only, no node apis
+- `src/term.ts` the terminal flow: colors, keys, the github prompt, live steps
 - `src/page/template.html` the story page, plain html, css and js
 - `scripts/build.mjs` bundles everything into `dist/cli.mjs`
 
