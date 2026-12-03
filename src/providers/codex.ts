@@ -62,6 +62,7 @@ export async function readCodex(ctx: Ctx): Promise<ProviderResult | null> {
   const callIds = new Set<string>();
   const sessionCwds = new Map<string, string>();
   const rolloutSessions = new Set<string>();
+  const imageKeys = new Set<string>();
 
   for (const file of files) {
     try {
@@ -72,6 +73,7 @@ export async function readCodex(ctx: Ctx): Promise<ProviderResult | null> {
     let model = "unknown";
     let prev = { input: 0, cached: 0, cacheWrite: 0, output: 0, total: 0 };
     let metaSeen = false;
+    let sub = false;
     for await (const line of lines(file)) {
       // Cheap prefilter before JSON.parse. Most lines are large tool outputs.
       const isMeta = !metaSeen && line.includes('"session_meta"');
@@ -80,7 +82,8 @@ export async function readCodex(ctx: Ctx): Promise<ProviderResult | null> {
         !line.includes('"token_count"') &&
         !line.includes('"turn_context"') &&
         !line.includes('"function_call"') &&
-        !line.includes('"custom_tool_call"')
+        !line.includes('"custom_tool_call"') &&
+        !(line.includes('"input_image"') && line.includes('"role":"user"'))
       )
         continue;
       const o = parse(line);
@@ -97,6 +100,7 @@ export async function readCodex(ctx: Ctx): Promise<ProviderResult | null> {
           if (typeof p.id === "string") sessionCwds.set(p.id, p.cwd);
         }
         const isSub = p.source && typeof p.source === "object" && "subagent" in p.source;
+        sub = !!isSub;
         if (!isSub && typeof p.id === "string" && inYear(toMs(p.timestamp ?? o.timestamp), ctx.year)) rolloutSessions.add(p.id);
         continue;
       }
@@ -134,6 +138,21 @@ export async function readCodex(ctx: Ctx): Promise<ProviderResult | null> {
           messages: 1,
         });
         tokenDays.add(localDate(ts));
+        continue;
+      }
+      // Pasted images: input_image blocks in a user message. Subagent files get
+      // their input from the parent agent, not from the user.
+      if (o.type === "response_item" && p.type === "message" && p.role === "user" && Array.isArray(p.content)) {
+        if (sub || !inYear(ts, ctx.year)) continue;
+        for (let i = 0; i < p.content.length; i++) {
+          const c = p.content[i];
+          if (!c || c.type !== "input_image") continue;
+          // A resumed or forked session repeats earlier lines.
+          const key = `${o.timestamp}:${i}:${typeof c.image_url === "string" ? c.image_url.length : 0}`;
+          if (imageKeys.has(key)) continue;
+          imageKeys.add(key);
+          r.images++;
+        }
         continue;
       }
       if (o.type === "response_item" && (p.type === "function_call" || p.type === "custom_tool_call")) {

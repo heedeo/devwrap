@@ -101,7 +101,8 @@ export interface Stats {
   daily: number[];
 
   streak: { days: number; from: string; to: string } | null;
-  busiestDay: { date: string; prompts: number } | null;
+  /** `holiday` is a lowercase name, e.g. "christmas", or null on other days. */
+  busiestDay: { date: string; prompts: number; holiday: string | null } | null;
   busiestMonth: { month: number; prompts: number } | null;
   nightOwl: { prompts: number; pct: number }; // 00:00 to 04:59 local
   weekendPct: number;
@@ -128,6 +129,22 @@ export interface Stats {
     topPhrases: { text: string; count: number }[];
     /** LOCAL-ONLY. Most used words, stop words removed. */
     topWords: { text: string; count: number }[];
+    /**
+     * LOCAL-ONLY. Top 6 misspelled words and the likely word the user meant.
+     * Cards never show it. A typo is a lowercase word that is not in the word
+     * list and is one edit from exactly one list word the user typed 3+ times.
+     */
+    typos: { typo: string; fix: string; count: number }[];
+    /** Prompts that push back on the agent. */
+    pushback: {
+      no: number; // starts with "no", "nope", "don't" or "dont"
+      meant: number; // "i meant", "i mean", "that's not what"
+      stop: number; // only "stop", or starts with "stop "
+    };
+    /** Prompts with the word "add", and prompts with "remove" or "delete". */
+    netProgress: { add: number; remove: number };
+    /** Images pasted into prompts (Claude Code, Codex, Cline family). */
+    images: number;
   };
 
   tools: { name: string; count: number }[]; // top 10 agent tool calls

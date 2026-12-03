@@ -66,6 +66,8 @@ export interface ProviderResult {
   note: string | null;
   gaps: Gap[];
   tips: string[];
+  /** Images the user pasted into prompts, where the format shows them. */
+  images: number;
 }
 
 export function emptyResult(id: AgentId, name: string): ProviderResult {
@@ -84,6 +86,7 @@ export function emptyResult(id: AgentId, name: string): ProviderResult {
     note: null,
     gaps: [],
     tips: [],
+    images: 0,
   };
 }
 

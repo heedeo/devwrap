@@ -33,6 +33,8 @@ export function claudeRoots(ctx: Ctx): string[] {
 }
 
 const EDIT_TOOLS = new Set(["Edit", "MultiEdit", "Write", "NotebookEdit"]);
+/** Pasted image markers in history.jsonl text, e.g. "[Image #2]". */
+const IMAGE_MARK = /\[(?:pasted )?image #\d+/gi;
 
 export async function readClaude(ctx: Ctx): Promise<ProviderResult | null> {
   const roots = claudeRoots(ctx);
@@ -41,6 +43,10 @@ export async function readClaude(ctx: Ctx): Promise<ProviderResult | null> {
   const sessions = new Set<string>();
   const promptDays = new Set<string>();
   const seenPrompts = new Set<string>();
+  // Pasted images per local day, from two sources. One image can show in both,
+  // so the total takes the larger count for each day.
+  const histImages = new Map<string, number>();
+  const transcriptImages = new Map<string, number>();
 
   // 1. Prompts from history.jsonl (timestamp in epoch ms).
   for (const root of roots) {
@@ -61,6 +67,10 @@ export async function readClaude(ctx: Ctx): Promise<ProviderResult | null> {
       if (session) sessions.add(session);
       if (cwd) r.cwds.add(cwd);
       promptDays.add(localDate(ts));
+      if (text.includes("mage #")) {
+        const marks = text.match(IMAGE_MARK)?.length ?? 0;
+        if (marks) inc(histImages, localDate(ts), marks);
+      }
     }
   }
   r.sessions = sessions.size;
@@ -71,6 +81,7 @@ export async function readClaude(ctx: Ctx): Promise<ProviderResult | null> {
   type U = { model: string; day: string; input: number; output: number; cacheRead: number; cacheWrite: number };
   const usage = new Map<string, U>();
   const toolIds = new Set<string>();
+  const imageMsgs = new Set<string>();
   const tokenDays = new Set<string>();
   const files: string[] = [];
   for (const root of roots) walk(path.join(root, "projects"), (n) => n.endsWith(".jsonl"), files);
@@ -82,7 +93,15 @@ export async function readClaude(ctx: Ctx): Promise<ProviderResult | null> {
     } catch {
       continue;
     }
+    const sub = file.includes(`${path.sep}subagents${path.sep}`);
     for await (const line of lines(file)) {
+      // Pasted images are top-level image blocks in a user message. Lines with
+      // a tool result are skipped: their images are tool screenshots, and the
+      // lines are large.
+      if (!sub && line.includes('"type":"image"') && line.includes('"type":"user"') && !line.includes('"tool_use_id"')) {
+        countImages(line, ctx.year, imageMsgs, transcriptImages);
+        continue;
+      }
       if (!line.includes('"type":"assistant"')) continue;
       const o = parse(line);
       if (!o || o.type !== "assistant" || !o.message) continue;
@@ -139,6 +158,8 @@ export async function readClaude(ctx: Ctx): Promise<ProviderResult | null> {
   }
   for (const d of promptDays) r.days.add(d);
   for (const d of tokenDays) r.days.add(d);
+  for (const d of new Set([...histImages.keys(), ...transcriptImages.keys()]))
+    r.images += Math.max(histImages.get(d) ?? 0, transcriptImages.get(d) ?? 0);
   r.tokenWindow = windowOf(tokenDays);
   r.usage = r.tokenWindow ? models : null;
 
@@ -171,6 +192,20 @@ export async function readClaude(ctx: Ctx): Promise<ProviderResult | null> {
       : "No transcripts are left for this year, because Claude Code deletes old transcripts.";
   }
   return r;
+}
+
+function countImages(line: string, year: number, seen: Set<string>, byDay: Map<string, number>) {
+  const o = parse(line);
+  if (!o || o.type !== "user" || o.isSidechain === true || !Array.isArray(o.message?.content)) return;
+  const ts = Date.parse(o.timestamp);
+  if (!inYear(ts, year)) return;
+  // The same message can repeat in a resumed session file.
+  const id = typeof o.uuid === "string" ? o.uuid : `${o.timestamp}:${line.length}`;
+  if (seen.has(id)) return;
+  seen.add(id);
+  let n = 0;
+  for (const c of o.message.content) if (c && c.type === "image") n++;
+  if (n) inc(byDay, localDate(ts), n);
 }
 
 function readSafe(p: string): string | null {

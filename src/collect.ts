@@ -40,6 +40,7 @@ import {
 } from "./util.js";
 import { computeScore } from "./score.js";
 import { computeRage, computeWords } from "./words.js";
+import { holidayName } from "./holiday.js";
 
 export interface CollectOptions {
   year: number;
@@ -325,7 +326,18 @@ async function collectInner(opts: CollectOptions): Promise<Stats> {
 
   // Words, bot score, first prompt. Slash commands are not words.
   const typed = prompts.filter((p) => !p.slash);
-  const words = computeWords(typed);
+  // Names the user works with are never typos: file paths, folders, tools, models.
+  const known = new Set<string>();
+  for (const r of results) {
+    for (const e of r.edits) known.add(e.path);
+    for (const c of r.cwds) known.add(c);
+    for (const k of r.tools.keys()) known.add(k);
+    if (r.usage) for (const k of r.usage.keys()) known.add(k);
+    if (r.modelMessages) for (const k of r.modelMessages.keys()) known.add(k);
+  }
+  for (const p of prompts) if (p.slash) known.add(p.slash);
+  const words = computeWords(typed, { known });
+  words.images = results.reduce((a, r) => a + r.images, 0);
   const rage = computeRage(typed);
   const bot = computeBot(prompts);
   const firstTyped = typed.find((p) => cleanPromptText(p.text).length > 0);
@@ -535,7 +547,7 @@ async function collectInner(opts: CollectOptions): Promise<Stats> {
     hours,
     daily,
     streak,
-    busiestDay: busiest ? { date: busiest[0], prompts: busiest[1] } : null,
+    busiestDay: busiest ? { date: busiest[0], prompts: busiest[1], holiday: holidayName(busiest[0]) } : null,
     busiestMonth: n ? { month: bestMonth + 1, prompts: monthTotals[bestMonth] } : null,
     nightOwl: { prompts: night, pct: nightPct },
     weekendPct,

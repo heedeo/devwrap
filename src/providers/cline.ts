@@ -100,6 +100,8 @@ export async function readClineFamily(ctx: Ctx, flavor: ClineFlavor): Promise<Pr
         if (m.type === "say" && (m.say === "task" || m.say === "user_feedback")) {
           const text = typeof m.text === "string" ? m.text : "";
           r.prompts.push({ ts, agent: flavor.id, text, session: task.name, slash: slashName(text) });
+          // Cline keeps pasted images as data URLs on the user's message.
+          if (Array.isArray(m.images)) r.images += m.images.length;
           continue;
         }
         if (m.type === "say" && m.say === "api_req_started") {

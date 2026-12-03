@@ -1,5 +1,5 @@
 // Word and rage stats over prompt text. Runs in memory only. Text leaves this
-// module only through LOCAL-ONLY fields (topPhrases, topWords, rage.angriest).
+// module only through LOCAL-ONLY fields (topPhrases, topWords, typos, rage.angriest).
 // No regex here may backtrack on long input: trailing trims use plain loops,
 // and analysis runs on text capped at ANALYSIS_CHARS.
 import type { AgentId, Stats } from "./types.js";
@@ -14,6 +14,7 @@ import {
   trimEndChars,
   trimStartChars,
 } from "./util.js";
+import { TypoCounter } from "./typos.js";
 
 type Words = Stats["words"];
 type Rage = Stats["rage"];
@@ -41,6 +42,11 @@ const THANKS_RE = /\b(?:thanks|thank you|thank u|thx|ty|cheers)\b/i;
 const SORRY_RE = /\b(?:sorry|my bad|apologies)\b/i;
 const FIX_RE = /\bfix/i;
 const WTF_RE = /^(?:wtf|what the|why is|why does|why are you)\b/i;
+// Pushback. Tested on lowercase text. "no" must not match "now", "node" or "not".
+const NO_RE = /^(?:no|nope|don['’]?t)\b/;
+const MEANT_RE = /\bi meant?\b|\bthat['’]?s not what\b/;
+const ADD_RE = /\badd\b/;
+const REMOVE_RE = /\b(?:remove|delete)\b/;
 
 const STOP = new Set(
   `about above after again against all also am an and any are aren't as at be because been before being below between both
@@ -77,7 +83,12 @@ export interface WordInput {
   text: string;
 }
 
-export function computeWords(prompts: WordInput[]): Words {
+export interface WordOptions {
+  /** Names from the user's files, repos and tools. Never counted as typos. */
+  known?: Iterable<string>;
+}
+
+export function computeWords(prompts: WordInput[], opts: WordOptions = {}): Words {
   const w: Words = {
     avgChars: 0,
     medianChars: 0,
@@ -95,7 +106,12 @@ export function computeWords(prompts: WordInput[]): Words {
     questionCount: 0,
     topPhrases: [],
     topWords: [],
+    typos: [],
+    pushback: { no: 0, meant: 0, stop: 0 },
+    netProgress: { add: 0, remove: 0 },
+    images: 0, // set by collect from the agents' own records
   };
+  const typos = new TypoCounter();
   const lens: number[] = [];
   const phrases = new Map<string, number>();
   const words = new Map<string, number>();
@@ -119,6 +135,13 @@ export function computeWords(prompts: WordInput[]): Words {
     if (BROKEN_RE.test(t)) w.brokenCount++;
     if (t.endsWith("?") || t.endsWith("? ")) w.questionCount++;
     if (isCaps(t)) w.capsCount++;
+    const lower = t.toLowerCase();
+    if (NO_RE.test(lower)) w.pushback.no++;
+    if (MEANT_RE.test(lower)) w.pushback.meant++;
+    if (key === "stop" || lower.startsWith("stop ")) w.pushback.stop++;
+    if (ADD_RE.test(lower)) w.netProgress.add++;
+    if (REMOVE_RE.test(lower)) w.netProgress.remove++;
+    typos.add(t);
     if (key && n <= 4 && key.length <= 40) phrases.set(key, (phrases.get(key) ?? 0) + 1);
     // Words: only plain alphabetic tokens. URLs, paths and keys never match.
     if (t.length <= 4000)
@@ -140,6 +163,7 @@ export function computeWords(prompts: WordInput[]): Words {
     .filter(([, count]) => count >= 3)
     .slice(0, 10)
     .map(([text, count]) => ({ text, count }));
+  w.typos = typos.result(opts.known);
   return w;
 }
 

@@ -1,0 +1,1 @@
+{"type":"user","uuid":"u1","timestamp":"2026-12-25T10:00:01Z","sessionId":"s1","message":{"role":"user","content":[{"type":"text","text":"look at this"},{"type":"image","source":{"type":"base64","media_type":"image/png","data":"iVBORw0KGgo="}},{"type":"image","source":{"type":"base64","media_type":"image/png","data":"iVBORw0KGgo="}}]}}

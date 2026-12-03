@@ -2,6 +2,7 @@
 // No real user data. Deterministic, so screenshots stay stable.
 import type { GitHubStats, Stats } from "./types.js";
 import { githubTitle } from "./github.js";
+import { thanksgiving } from "./holiday.js";
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -89,7 +90,7 @@ export function demoStats(year = new Date().getFullYear()): Stats {
     hours,
     daily,
     streak: { days: 41, from: `${year}-09-30`, to: `${year}-11-09` },
-    busiestDay: { date: `${year}-11-18`, prompts: 214 },
+    busiestDay: { date: `${year}-11-${thanksgiving(year)}`, prompts: 214, holiday: "thanksgiving" },
     busiestMonth: { month: 11, prompts: 1630 },
     nightOwl: { prompts: 1468, pct: 14.8 },
     weekendPct: 22.4,
@@ -107,6 +108,14 @@ export function demoStats(year = new Date().getFullYear()): Stats {
         { text: "fix", count: 1402 }, { text: "page", count: 990 }, { text: "button", count: 640 },
         { text: "deploy", count: 512 }, { text: "slop", count: 233 },
       ],
+      typos: [
+        { typo: "fucntion", fix: "function", count: 14 }, { typo: "databse", fix: "database", count: 9 },
+        { typo: "becuase", fix: "because", count: 7 }, { typo: "componet", fix: "component", count: 5 },
+        { typo: "lenght", fix: "length", count: 4 }, { typo: "seperate", fix: "separate", count: 3 },
+      ],
+      pushback: { no: 418, meant: 96, stop: 37 },
+      netProgress: { add: 1204, remove: 388 },
+      images: 342,
     },
     tools: [
       { name: "Bash", count: 18_220 }, { name: "Read", count: 12_010 }, { name: "Edit", count: 9_870 },
