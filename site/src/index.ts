@@ -15,6 +15,9 @@ import { notFoundPage, profilePage } from "./pages/profile";
 import { submitPage } from "./pages/submit";
 import { loadStars } from "./stars";
 import { parseShareRequest } from "./validate";
+import { CORS, homeMd, leaderboardJson, llmsFullTxt, llmsTxt, markdownResponse, preflight, profileMd, textResponse, wantsMarkdown, type PageLink } from "./agent";
+import { robotsTxt, sitemapXml, type SitemapUrl } from "./seo";
+import { purgeSnapshot, snapshot } from "./snapshot";
 
 const MAX_BODY = 16 * 1024;
 
@@ -139,6 +142,39 @@ async function unpublish(req: Request, env: Env, handle: string): Promise<Respon
   return json(200, { deleted: true, handle });
 }
 
+/** /api/leaderboard.json: public, read only, cached 5 minutes. Public fields only. */
+async function leaderboardRoute(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const url = new URL(req.url);
+  const q = url.searchParams.get("board") as Board;
+  const which: Board = BOARDS.some((b) => b.id === q) ? q : "score";
+  const y = Number(url.searchParams.get("year"));
+  const year = Number.isInteger(y) && y >= 2024 && y <= new Date().getUTCFullYear() + 1 ? y : await boardYear(env);
+  const key = new Request(`${url.origin}/__cache/leaderboard?b=${which}&y=${year}&d=${env.ALLOW_DEMO === "1" ? 1 : 0}`, { method: "GET" });
+  const hit = await caches.default.match(key).catch(() => undefined);
+  if (hit) return req.method === "HEAD" ? new Response(null, hit) : hit;
+  const res = new Response(leaderboardJson(await board(env, which, year), which, year), {
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff", ...CORS },
+  });
+  ctx.waitUntil(caches.default.put(key, res.clone()).catch(() => {}));
+  return req.method === "HEAD" ? new Response(null, res) : res;
+}
+
+/** Pages listed for agents (llms.txt, index.md). Part of the same snapshot as the sitemap. */
+async function agentPages(req: Request, env: Env, ctx: ExecutionContext): Promise<PageLink[]> {
+  const snap = await snapshot(req, env, ctx);
+  return [
+    { path: "/github/<user>", title: "github wrapped", note: "a public github year for any username. not on the board, not indexed." },
+    ...snap.cards.slice(0, 25).map((c) => ({ path: `/u/${c.handle}`, title: `${c.handle}'s devwrap ${c.year}`, note: `${c.archetype_name.toLowerCase()}, score ${c.score}` })),
+  ];
+}
+
+/** Indexable pages only, with lastmod. */
+async function sitemapUrls(req: Request, env: Env, ctx: ExecutionContext): Promise<SitemapUrl[]> {
+  const snap = await snapshot(req, env, ctx);
+  const newest = snap.profiles[0]?.updated_at;
+  return [{ path: "/", lastmod: newest, priority: "1.0" }, ...snap.profiles.map((p) => ({ path: `/u/${p.handle}`, lastmod: p.updated_at, priority: "0.6" }))];
+}
+
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
@@ -155,7 +191,17 @@ export default {
         if (path === "/fonts/geist.woff2") return asset(geistWoff2, "font/woff2");
         if (path === "/fonts/geist-pixel.woff2") return asset(pixelWoff2, "font/woff2");
         if (path === "/favicon.svg" || path === "/favicon.ico") return asset(FAVICON, "image/svg+xml", 86400);
-        if (path === "/robots.txt") return new Response("User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /submit\n", { headers: { "content-type": "text/plain" } });
+        const head = m === "HEAD";
+        if (path === "/robots.txt") return textResponse(robotsTxt(), head);
+        if (path === "/sitemap.xml") return textResponse(sitemapXml(await sitemapUrls(req, env, ctx)), head, "application/xml; charset=utf-8", "public, max-age=600");
+        if (path === "/llms.txt") return textResponse(llmsTxt(await agentPages(req, env, ctx)), head, undefined, "public, max-age=600");
+        if (path === "/llms-full.txt") return textResponse(llmsFullTxt(await agentPages(req, env, ctx)), head, undefined, "public, max-age=600");
+        if (path === "/api/leaderboard.json") return leaderboardRoute(req, env, ctx);
+        if (path === "/index.md" || (path === "/" && wantsMarkdown(req))) {
+          const year = await boardYear(env);
+          const rows = await board(env, "score", year);
+          return markdownResponse(homeMd(rows, year, await agentPages(req, env, ctx)), { canonical: ORIGIN + "/", head });
+        }
 
         // Every HTML page shows the star count in the navbar.
         if (!path.startsWith("/og/") && path !== "/github") await loadStars(req, env, ctx).catch(() => {});
@@ -165,7 +211,7 @@ export default {
           const which: Board = BOARDS.some((b) => b.id === q) ? q : "score";
           const year = await boardYear(env);
           const rows = await board(env, which, year);
-          return html(homePage({ rows, which, year, nonce: n, topArt: artSvg(rows[0]?.archetype_id ?? "night-shift") }), n);
+          return html(homePage({ rows, which, year, nonce: n, topArt: artSvg(rows[0]?.archetype_id ?? "night-shift") }), n, 200, { vary: "Accept" });
         }
         if (path === "/submit") {
           const origin = env.HEEDEO_SCRIPT_ORIGIN || "https://heedeo.dev";
@@ -176,8 +222,13 @@ export default {
         if (u) {
           const y = Number(url.searchParams.get("year")) || undefined;
           const e = await getEntry(env, u[1], y);
-          if (!e) return html(notFoundPage(n), n, 404);
-          return html(profilePage({ e, rank: await rankOf(env, e), nonce: n }), n, 200, { "cache-control": "public, max-age=60" });
+          if (wantsMarkdown(req)) {
+            const canonical = `${ORIGIN}/u/${u[1]}`;
+            if (!e) return markdownResponse("# not found\n\nno card with that handle.\n", { canonical, status: 404, head, cache: "no-store" });
+            return markdownResponse(profileMd(e.handle, e.payload, await rankOf(env, e)), { canonical, head, cache: "public, max-age=60" });
+          }
+          if (!e) return html(notFoundPage(n), n, 404, { vary: "Accept" });
+          return html(profilePage({ e, rank: await rankOf(env, e), nonce: n }), n, 200, { "cache-control": "public, max-age=60", vary: "Accept" });
         }
         if (path === "/og/home.png") return cachedPng(req, ctx, 86400, homeCard);
         const og = path.match(/^\/og\/([a-z0-9_-]{2,24})\.png$/);
@@ -196,10 +247,19 @@ export default {
         if (gho) return githubOgRoute(req, env, ctx, gho[1], cachedPng);
         return html(notFoundPage(n, "this page does not exist."), n, 404);
       }
-      if (path === "/api/share" && m === "POST") return await publish(req, env);
+      if (m === "OPTIONS") return preflight();
+      if (path === "/api/share" && m === "POST") {
+        const r = await publish(req, env);
+        if (r.status === 200) await purgeSnapshot(req, env);
+        return r;
+      }
       const del = path.match(/^\/api\/share\/([^/]+)$/);
-      if (del && m === "DELETE") return await unpublish(req, env, decodeURIComponent(del[1]));
-      return json(405, { error: "method_not_allowed" }, { allow: "GET, POST, DELETE" });
+      if (del && m === "DELETE") {
+        const r = await unpublish(req, env, decodeURIComponent(del[1]));
+        if (r.status === 200) await purgeSnapshot(req, env);
+        return r;
+      }
+      return json(405, { error: "method_not_allowed" }, { allow: "GET, HEAD, POST, DELETE, OPTIONS" });
     } catch (e) {
       console.error("error", path, e instanceof Error ? e.stack : String(e));
       if (path.startsWith("/api/")) return json(500, { error: "server_error", message: "something broke. try again." });

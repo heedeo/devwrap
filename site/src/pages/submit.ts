@@ -96,7 +96,7 @@ export function submitPage(o: { nonce: string; heedeoScript: string | null }): s
   // Heedeo agent load.
   const head = `<meta name="referrer" content="no-referrer">
 <script nonce="${o.nonce}">
-(function(){var h=location.hash.slice(1);window.__dw=h||null;if(h)history.replaceState(null,"",location.pathname);addEventListener("hashchange",function(){location.reload()});})();
+(function(){var h=location.hash.slice(1);if(h==="as-agent")h="";window.__dw=h||null;if(location.hash)history.replaceState(null,"",location.pathname);addEventListener("hashchange",function(){if(location.hash!=="#as-agent")location.reload()});})();
 </script>`;
 
   const script = `<script nonce="${o.nonce}">

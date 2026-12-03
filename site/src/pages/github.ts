@@ -5,6 +5,7 @@
 // GitHub are rate limited per IP. GitHub data is never put on the leaderboard.
 import { fetchGitHub, GitHubError, isValidGitHubUser } from "../../../src/github";
 import type { GitHubStats } from "../../../src/types";
+import { githubMd, markdownResponse, wantsMarkdown } from "../agent";
 import { artSvg } from "../art";
 import type { Env } from "../env";
 import { allow, ipKey } from "../guard";
@@ -246,11 +247,15 @@ if(navigator.clipboard){navigator.clipboard.writeText(b.getAttribute("data-copy"
 
   return page(
     {
-      title: `${login}: ${g.title} · github ${g.year} · devwrap`,
+      title: `${login}'s github wrapped ${g.year}: ${g.title}`,
       description: `${login}'s public github year: ${g.title}.${hero ? ` ${hero[0]} ${hero[1]}.` : ""} made with devwrap by heedeo.`,
       path: `/github/${encodeURIComponent(login)}`,
       image: `${ORIGIN}/og/github/${encodeURIComponent(login)}.png?v=${fetchedAt.toString(36)}`,
       imageAlt: `${login}'s github ${g.year}: ${g.title}`,
+      // These pages are about real people who did not ask for them. Ownership of a
+      // github login cannot be verified simply, so every /github/* page stays out of search.
+      noindex: true,
+      md: true,
     },
     body,
     { css: CSS, nonce: n },
@@ -272,8 +277,15 @@ export async function githubRoute(req: Request, env: Env, user: string, n: strin
   const year = yearOf(new URL(req.url));
   if (year === null) return html(errorPage(user, n, "pick a year from 2008 to now."), n, 400);
   const r = await lookup(req, env, user, year);
-  if (!r.ok) return html(errorPage(user, n, r.message), n, r.status);
-  return html(storyPage(r.g, n, r.fetchedAt), n, 200, { "cache-control": "public, max-age=300" });
+  const canonical = `${ORIGIN}/github/${encodeURIComponent(r.ok ? r.g.user.login : user)}`;
+  if (wantsMarkdown(req)) {
+    if (!r.ok) return markdownResponse(`# github wrapped\n\n${r.message}\n`, { canonical, status: r.status, cache: "no-store", head: req.method === "HEAD" });
+    const g = r.g;
+    const notes = [...g.notes, `fetched ${new Date(r.fetchedAt).toISOString().slice(0, 16).replace("T", " ")} utc. it refreshes every 6 hours.`];
+    return markdownResponse(githubMd(g.user.login, g.year, g.title, numbers(g), notes), { canonical, head: req.method === "HEAD" });
+  }
+  if (!r.ok) return html(errorPage(user, n, r.message), n, r.status, { vary: "Accept" });
+  return html(storyPage(r.g, n, r.fetchedAt), n, 200, { "cache-control": "public, max-age=300", vary: "Accept", "x-robots-tag": "noindex" });
 }
 
 export async function githubOgRoute(req: Request, env: Env, ctx: ExecutionContext, user: string, cachedPng: CachedPng): Promise<Response> {

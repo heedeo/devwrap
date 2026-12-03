@@ -1,6 +1,7 @@
 import { artSvg } from "../art";
 import { BOARDS, type Board, type Row } from "../db";
 import { esc, fmt, page } from "../html";
+import { HOME_FAQ, SOFTWARE_LD, faqLd } from "../seo";
 
 const CSS = `
 .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:0;margin-top:48px;border:1px solid var(--line);background:var(--paper)}
@@ -26,6 +27,12 @@ const CSS = `
 .gh > div{padding:28px 48px}
 .gh > div + div{border-left:1px solid var(--line)}
 .gh .t{font-size:17px;font-weight:600;letter-spacing:-.02em}
+.faq{margin-top:96px}
+.faq .h2{margin-top:6px}
+.faq .qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:28px;border-top:1px solid var(--line);border-left:1px solid var(--line);background:var(--paper)}
+.faq .qa > div{padding:24px 28px 26px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.faq h3{font-size:17px;font-weight:600;letter-spacing:-.02em}
+.faq p{font-size:15px;color:var(--mute);margin-top:8px}
 .gh .s{font-size:14px;color:var(--mute);margin-top:4px;max-width:400px}
 .gh form{max-width:440px}
 
@@ -81,6 +88,9 @@ th.sc{text-align:right}
   .gh > div{padding:24px 20px}
   .gh > div + div{border-left:0;border-top:0;padding-top:0}
   .how{margin-top:64px}
+  .faq{margin-top:64px}
+  .faq .qa{grid-template-columns:minmax(0,1fr)}
+  .faq .qa > div{padding:20px}
   .how ol{grid-template-columns:minmax(0,1fr)}
   .how li{padding:22px 20px 24px;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:18px}
   .how li + li{border-left:0;border-top:1px solid var(--line)}
@@ -135,9 +145,9 @@ export function homePage(o: { rows: Row[]; which: Board; year: number; nonce: st
   const body = `<main class="wrap">
 <section class="hero">
   <div class="l">
-    <div class="k">devwrap ${o.year}</div>
-    <h1 class="h1">your year with ai coding agents, as a story.</h1>
-    <p class="lede">one command reads your local agent history and your git log, then writes a recap page with your score, your archetype and your rage count.</p>
+    <div class="k">devwrap ${o.year} · claude code, codex and cursor wrapped</div>
+    <h1 class="h1">your ai coding year, wrapped.</h1>
+    <p class="lede">spotify wrapped for developers. one command reads your agent history and your git log, then writes the story of your year: your score, your archetype and your rage count.</p>
     <div class="cmd"><code><i>npx</i> devwrap</code><button type="button" id="cp" data-copy="npx devwrap">copy</button></div>
     <p class="agents">reads claude code, codex, cursor, opencode, gemini cli, copilot, cline, roo, kilo and aider. node 22 or later.</p>
   </div>
@@ -149,7 +159,7 @@ export function homePage(o: { rows: Row[]; which: Board; year: number; nonce: st
 </section>
 <section class="gh" id="github">
   <div>
-    <div class="t">github wrapped</div>
+    <h2 class="t">github wrapped ${o.year}, no terminal</h2>
     <div class="s">no terminal? enter a github username. you get a recap of that public github year in a few seconds.</div>
   </div>
   <div>
@@ -172,6 +182,11 @@ export function homePage(o: { rows: Row[]; which: Board; year: number; nonce: st
       : `<table aria-hidden="true" style="border-bottom:0"><thead><tr><th>rank</th><th>handle</th><th class="ar-col">archetype</th><th>tier</th><th class="sc">${esc(colLabel)}</th></tr></thead></table><div class="empty"><b>${o.which === "week" ? "no new cards this week." : "no cards yet."}</b>be the first: run npx devwrap, then press publish.</div>`
   }
 </section>
+<section class="faq" id="faq">
+  <div class="k">faq</div>
+  <h2 class="h2">questions, answered.</h2>
+  <div class="qa">${HOME_FAQ.map(([q, a]) => `<div><h3>${esc(q)}</h3><p>${esc(a)}</p></div>`).join("")}</div>
+</section>
 </main>
 <script nonce="${o.nonce}">
 (function(){var ol=document.querySelector(".how ol");if(!ol||!("IntersectionObserver" in window)||ol.getBoundingClientRect().top<innerHeight)return;
@@ -182,9 +197,12 @@ if(navigator.clipboard){navigator.clipboard.writeText(b.getAttribute("data-copy"
 </script>`;
   return page(
     {
-      title: "devwrap: your year with ai coding agents",
-      description: "npx devwrap turns your local claude code, codex and cursor history into a story of your year. runs on your machine. 0 bytes sent unless you publish.",
+      title: `devwrap: claude code, cursor and codex wrapped ${o.year}`,
+      description: "spotify wrapped for developers. npx devwrap turns your claude code, codex and cursor history into a story of your ai coding year. runs on your machine. 0 bytes sent unless you publish.",
       path: o.which === "score" ? "/" : `/?board=${o.which}`,
+      canonical: "/",
+      ld: [SOFTWARE_LD, faqLd(HOME_FAQ)],
+      md: true,
     },
     body,
     { css: CSS, nonce: o.nonce },

@@ -51,7 +51,8 @@ html{scroll-padding-top:84px}
   border-bottom:1px solid transparent;transition:transform .6s cubic-bezier(.22,.61,.36,1),border-color .3s ease,background-color .3s ease}
 .hd.sc{border-bottom-color:rgba(6,8,26,.09)}
 .hd.off{transform:translateY(-101%)}
-.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:20px;height:64px}
+.top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:20px;height:64px}
+.top .seg{justify-self:center}
 .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;font-size:17px;justify-self:start}
 .brand .mk{color:var(--blue);height:16px}
 .brand b{font-weight:560;letter-spacing:-.04em;font-size:18px}
@@ -88,8 +89,55 @@ html{scroll-padding-top:84px}
 .hd.menu .mnav{display:block;animation:drop .35s cubic-bezier(.22,.61,.36,1)}
 @keyframes drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (min-width:861px){.hd.menu .mnav{display:none}}
+@media (min-width:1001px){.hd.menu .mnav{display:none}}
 @media (prefers-reduced-motion:reduce){.hd,.mb path,.ncta .lbl > span{transition:none}.hd.menu .mnav{animation:none}}
+
+/* for humans / for agents */
+.who{display:flex;border:1px solid #c9cad6;background:rgba(255,255,255,.55);height:34px}
+.who button{padding:0 10px;font-size:13px;font-weight:540;color:var(--mute);white-space:nowrap;transition:color .2s,background-color .2s}
+.who button + button{border-left:1px solid #c9cad6}
+.who button:hover{color:var(--ink)}
+.who button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.mnav .who{margin-top:16px;height:44px}
+.mnav .who button{flex:1;font-size:15px}
+.av{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#070a1f;color:#e6e8ff;overflow:hidden}
+.av[open]{display:flex}
+.av::backdrop{background:rgba(7,10,31,.5)}
+.av-in{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.av-out{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90}
+.av-box{display:flex;flex-direction:column;width:100%;height:100%;min-width:0}
+.av-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;border-bottom:1px solid rgba(255,255,255,.1)}
+.av-top h2{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:560;letter-spacing:-.01em}
+.av-top h2 .mk{height:13px;color:#8f9bff}
+.av-top h2 span{color:rgba(230,232,255,.55);font-weight:460}
+.av-tabs{display:flex;border:1px solid rgba(255,255,255,.18)}
+.av-tabs button{height:32px;padding:0 14px;font-size:13px;font-weight:520;color:rgba(230,232,255,.62);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.av-tabs button + button{border-left:1px solid rgba(255,255,255,.18)}
+.av-tabs button:hover{color:#fff}
+.av-tabs button[aria-selected="true"]{background:#fff;color:var(--ink)}
+.av-acts{display:flex;gap:8px}
+.av-acts button{height:32px;padding:0 12px;font-size:13px;font-weight:560;border:1px solid rgba(255,255,255,.3);white-space:nowrap}
+.av-acts button:hover{border-color:#fff}
+.av-acts .av-close{background:#fff;color:var(--ink);border-color:#fff}
+.av-acts .av-close small{color:var(--mute);font-weight:500;margin-left:4px}
+.av-req{display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid rgba(255,255,255,.1);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.av-req p{padding:11px 24px;min-width:0}
+.av-curl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-right:1px solid rgba(255,255,255,.1);user-select:all}
+.av-curl b{color:#9fb0ff;font-weight:500;user-select:none}
+.av-meta{color:rgba(230,232,255,.55);display:flex;gap:14px;white-space:nowrap}
+.av-meta .ok{color:#b9f5c8}
+.av-meta .bad{color:#ffb4a6}
+.av-body{flex:1;overflow:auto;padding:22px 24px 40px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.62;white-space:pre-wrap;word-break:break-word;color:#e6e8ff;outline:0}
+.av-body:focus-visible{box-shadow:inset 0 0 0 2px #8f9bff}
+@media (max-width:760px){
+  .av-top{padding:12px 16px}
+  .av-tabs{order:3;width:100%}
+  .av-tabs button{flex:1;padding:0 6px;font-size:12px}
+  .av-req{grid-template-columns:minmax(0,1fr)}
+  .av-req p{padding:10px 16px}
+  .av-curl{border-right:0;border-bottom:1px solid rgba(255,255,255,.1)}
+  .av-body{padding:16px 16px 32px;font-size:12.5px}
+}
 
 /* type */
 .k{font-size:15px;font-weight:520;color:var(--mute)}
@@ -121,14 +169,13 @@ label.lb{display:block;font-size:14px;font-weight:560;margin-bottom:8px}
 .foot .links a{text-decoration:none}
 .foot .links a:hover{text-decoration:underline;text-underline-offset:.2em}
 
-@media (max-width:1040px){
-  .top{grid-template-columns:auto minmax(0,1fr) auto}
-  .seg{justify-self:center}
+@media (max-width:1180px){
   .stars .w{display:none}
+  .seg a{padding:7px 11px}
 }
-@media (max-width:860px){
+@media (max-width:1000px){
   .top{grid-template-columns:minmax(0,1fr) auto}
-  .seg,.stars{display:none}
+  .seg,.stars,.act .who{display:none}
   .mb{display:inline-flex}
 }
 @media (max-width:760px){
@@ -150,10 +197,16 @@ export interface Meta {
   image?: string; // absolute URL
   imageAlt?: string;
   noindex?: boolean;
+  /** Canonical path when it differs from path (for example /?board=rage -> /). */
+  canonical?: string;
+  /** JSON-LD objects for this page. */
+  ld?: unknown[];
+  /** True when GET path with Accept: text/markdown returns a twin. The agent view then shows it. */
+  md?: boolean;
 }
 
 export function page(meta: Meta, body: string, opts: { css?: string; head?: string; nonce: string }): string {
-  const url = ORIGIN + meta.path;
+  const canon = ORIGIN + (meta.canonical ?? meta.path);
   const img = meta.image ?? ORIGIN + "/og/home.png";
   const alt = meta.imageAlt ?? "devwrap by heedeo";
   return `<!doctype html>
@@ -163,11 +216,11 @@ export function page(meta: Meta, body: string, opts: { css?: string; head?: stri
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(meta.title)}</title>
 <meta name="description" content="${esc(meta.description)}">
-<link rel="canonical" href="${esc(url)}">
+<link rel="canonical" href="${esc(canon)}">
 ${meta.noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="devwrap by heedeo">
-<meta property="og:url" content="${esc(url)}">
+<meta property="og:url" content="${esc(canon)}">
 <meta property="og:title" content="${esc(meta.title)}">
 <meta property="og:description" content="${esc(meta.description)}">
 <meta property="og:image" content="${esc(img)}">
@@ -182,6 +235,7 @@ ${meta.noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta name="theme-color" content="#fbfbf8">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+${(meta.ld ?? []).map((d) => `<script type="application/ld+json" nonce="${opts.nonce}">${JSON.stringify(d).replace(/</g, "\\u003c")}</script>`).join("\n")}
 ${opts.head ?? ""}
 <style>${CSS}${opts.css ?? ""}</style>
 </head>
@@ -189,7 +243,8 @@ ${opts.head ?? ""}
 ${header(meta.path)}
 ${body}
 ${footer()}
-<script nonce="${opts.nonce}">${NAV_JS}</script>
+${agentView(meta)}
+<script nonce="${opts.nonce}">${NAV_JS}${AGENT_JS}</script>
 </body>
 </html>`;
 }
@@ -223,6 +278,8 @@ const LINKS: [NavKey | "how", string, string][] = [
   ["how", "/#how", "how it works"],
 ];
 
+const WHO = `<div class="who" role="group" aria-label="view"><button type="button" data-who="h" aria-pressed="true">for humans</button><button type="button" data-who="a" aria-pressed="false">for agents</button></div>`;
+
 function header(path: string): string {
   const on = navKey(path);
   const cur = (k: string) => (k === on ? ' aria-current="page"' : "");
@@ -234,12 +291,13 @@ function header(path: string): string {
   <a class="brand" href="/" aria-label="devwrap, home">${MARK}<b>devwrap</b></a>
   <nav class="seg" aria-label="site">${LINKS.map(([k, h, t]) => `<a href="${h}"${cur(k)}>${t}</a>`).join("")}</nav>
   <div class="act">
+    ${WHO}
     <a class="stars" href="${REPO_URL}" aria-label="${esc(starLabel)}">${STAR_SVG}<span class="w">star</span>${count ? `<b>${esc(count)}</b>` : ""}</a>
     <button class="ncta" type="button" data-copy="npx devwrap" aria-label="copy the command npx devwrap"><span class="lbl"><span class="n">npx devwrap</span><span class="y" aria-hidden="true">copied</span></span>${COPY_SVG}${CHECK_SVG}</button>
     <button class="mb" type="button" aria-expanded="false" aria-controls="mnav" aria-label="menu">${MENU_SVG}</button>
   </div>
 </div>
-<nav class="mnav" id="mnav" aria-label="site menu">${LINKS.map(([k, h, t]) => `<a href="${h}"${cur(k)}>${t}</a>`).join("")}<a href="${REPO_URL}">source<small>${STAR_SVG}${count ? esc(count) + " stars" : "github"}</small></a></nav>
+<nav class="mnav" id="mnav" aria-label="site menu">${LINKS.map(([k, h, t]) => `<a href="${h}"${cur(k)}>${t}</a>`).join("")}<a href="${REPO_URL}">source<small>${STAR_SVG}${count ? esc(count) + " stars" : "github"}</small></a>${WHO}</nav>
 </div><span class="sr" id="nlive" aria-live="polite"></span></header>`;
 }
 
@@ -260,6 +318,72 @@ var b=h.querySelector(".ncta"),t;
 function ok(){b.classList.add("ok");live.textContent="copied";clearTimeout(t);t=setTimeout(function(){b.classList.remove("ok");live.textContent=""},1500)}
 function fb(){var a=document.createElement("textarea");a.value=b.getAttribute("data-copy");a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;opacity:0";document.body.appendChild(a);a.select();try{if(document.execCommand("copy"))ok()}catch(_){}a.remove()}
 b.addEventListener("click",function(){var v=b.getAttribute("data-copy");if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(v).then(ok,fb)}else fb()});
+})();`;
+
+// The agent view: the page as an agent reads it. #as-agent opens it. On
+// /submit the hash holds the share payload, so there the toggle uses no hash.
+function agentView(meta: Meta): string {
+  const md = meta.md ? meta.path.split("?")[0] : "";
+  return `<dialog class="av" id="av" aria-labelledby="av-t" data-md="${esc(md)}">
+<canvas class="av-in" hidden aria-hidden="true"></canvas>
+<div class="av-box">
+  <div class="av-top">
+    <h2 id="av-t">${MARK}${SITE} <span>· as an agent reads it</span></h2>
+    <div class="av-tabs" role="tablist" aria-label="agent files">
+      <button type="button" role="tab" id="av-tab-md" aria-controls="av-body" aria-selected="true" data-tab="md">index.md</button><button type="button" role="tab" id="av-tab-llms" aria-controls="av-body" aria-selected="false" tabindex="-1" data-tab="llms">llms.txt</button><button type="button" role="tab" id="av-tab-json" aria-controls="av-body" aria-selected="false" tabindex="-1" data-tab="json">leaderboard.json</button>
+    </div>
+    <div class="av-acts"><button type="button" class="av-copy">copy</button><button type="button" class="av-close">human view<small>esc</small></button></div>
+  </div>
+  <div class="av-req"><p class="av-curl"><b>$ </b><span></span></p><p class="av-meta" aria-live="polite"></p></div>
+  <pre class="av-body" id="av-body" role="tabpanel" aria-labelledby="av-tab-md" tabindex="0"></pre>
+</div>
+</dialog>
+<canvas class="av-out" id="av-out" hidden aria-hidden="true"></canvas>`;
+}
+
+// One dithered sweep between the views, rebuilt small from heedeo.com's
+// dither-wipe: a circle grows from the click, and a ragged front of blue
+// pixels rides its edge. Two canvases: one in the dialog, one over the page.
+const AGENT_JS = `(function(){var d=document.getElementById("av");if(!d||!d.showModal)return;
+var O=${JSON.stringify(ORIGIN)},sub=location.pathname==="/submit",H="#as-agent",want=false,busy=false,tab="md",docs={},lp=null,
+bi=d.querySelector(".av-in"),bo=document.getElementById("av-out"),body=d.querySelector(".av-body"),meta=d.querySelector(".av-meta"),curl=d.querySelector(".av-curl span"),cp=d.querySelector(".av-copy"),
+mdp=d.getAttribute("data-md"),T={md:{u:mdp||"/index.md",a:"text/markdown",c:mdp?"curl "+O+mdp+' -H "Accept: text/markdown"':"curl "+O+"/index.md"},
+llms:{u:"/llms.txt",a:"text/plain",c:"curl "+O+"/llms.txt"},json:{u:"/api/leaderboard.json",a:"application/json",c:"curl "+O+"/api/leaderboard.json"}};
+addEventListener("pointerdown",function(e){lp={x:e.clientX,y:e.clientY}},{capture:true,passive:true});
+function rm(){return matchMedia("(prefers-reduced-motion: reduce)").matches}
+function pressed(on){document.querySelectorAll(".who button").forEach(function(b){b.setAttribute("aria-pressed",String((b.getAttribute("data-who")==="a")===on))})}
+function show(){var t=T[tab],x=docs[tab];curl.textContent=t.c;
+d.querySelectorAll(".av-tabs button").forEach(function(b){var on=b.getAttribute("data-tab")===tab;b.setAttribute("aria-selected",String(on));b.tabIndex=on?0:-1;if(on)body.setAttribute("aria-labelledby",b.id)});
+if(!x){body.textContent="fetching"+String.fromCharCode(8230);meta.textContent="";return load()}
+body.textContent=x.t;body.scrollTop=0;meta.innerHTML="";[[x.s+(x.s===200?" ok":""),x.s===200?"ok":"bad"],[x.ty],[(x.b/1024).toFixed(1)+" kb"],[x.ms+" ms"]].concat(tab==="md"?[["vary: accept"]]:[]).forEach(function(p){var s=document.createElement("span");s.textContent=p[0];if(p[1])s.className=p[1];meta.appendChild(s)})}
+function load(){var k=tab,t=T[k],t0=performance.now();fetch(t.u,{headers:{Accept:t.a}}).then(function(r){return r.text().then(function(x){
+if(k==="json"){try{x=JSON.stringify(JSON.parse(x),null,2)}catch(_){}}docs[k]={t:x,s:r.status,ty:(r.headers.get("content-type")||"").split(";")[0],b:new Blob([x]).size,ms:Math.round(performance.now()-t0)}})},
+function(){docs[k]={t:"could not load "+t.u+".",s:0,ty:"",b:0,ms:0}}).then(function(){if(k===tab)show()})}
+function fit(c,w,h){var r=Math.min(devicePixelRatio||1,2);c.width=Math.round(w*r);c.height=Math.round(h*r);var x=c.getContext("2d");if(x)x.setTransform(r,0,0,r,0,0);return x}
+var BY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(function(n){return(n+.5)/16}),PX=10,BAND=7;
+function sweep(dir){return new Promise(function(res){var w=innerWidth,h=innerHeight,ic=fit(bi,w,h),oc=fit(bo,w,h);if(!ic||!oc)return res();
+var o=lp||{x:w/2,y:h/2},cols=Math.ceil(w/PX),rows=Math.ceil(h/PX),ox=o.x/PX,oy=o.y/PX,far=Math.max(Math.hypot(ox,oy),Math.hypot(cols-ox,oy),Math.hypot(ox,rows-oy),Math.hypot(cols-ox,rows-oy))+BAND,
+dist=new Float32Array(cols*rows),t0=performance.now(),dur=560;for(var y=0;y<rows;y++)for(var x=0;x<cols;x++)dist[y*cols+x]=Math.hypot(x+.5-ox,y+.5-oy);
+bi.hidden=false;bo.hidden=false;
+function fr(now){var k=Math.min(1,(now-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,r=(dir==="open"?e:1-e)*far;
+d.style.clipPath="circle("+(r*PX).toFixed(1)+"px at "+o.x+"px "+o.y+"px)";ic.clearRect(0,0,w,h);oc.clearRect(0,0,w,h);
+if(r>0)for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){var g=r-dist[y*cols+x];if(g<-BAND||g>BAND)continue;var b=BY[(y&3)*4+(x&3)];
+if(g>=0){if(g/BAND>b)continue;ic.fillStyle=g<BAND*.3&&b>.35?"#8f9bff":"#2a3fff";ic.fillRect(x*PX,y*PX,PX,PX)}else{if(-g/BAND>b*.55)continue;oc.fillStyle="#2a3fff";oc.fillRect(x*PX,y*PX,PX,PX)}}
+if(k<1)return void requestAnimationFrame(fr);ic.clearRect(0,0,w,h);oc.clearRect(0,0,w,h);bi.hidden=true;bo.hidden=true;d.style.clipPath="";res()}
+requestAnimationFrame(fr)})}
+function apply(){if(busy)return;pressed(want);
+if(want&&!d.open){d.showModal();document.body.style.overflow="hidden";show();if(rm())return;busy=true;sweep("open").then(function(){busy=false;apply()})}
+else if(!want&&d.open){if(rm()){d.close();return}busy=true;sweep("close").then(function(){d.close();busy=false;apply()})}}
+function sync(){if(!sub)want=location.hash===H;apply()}
+function set(on){if(sub){want=on;return apply()}if(on){if(location.hash!==H)location.hash=H.slice(1);else sync()}else{history.replaceState(null,"",location.pathname+location.search);sync()}}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".who button");if(b)set(b.getAttribute("data-who")==="a")});
+d.querySelector(".av-close").addEventListener("click",function(){set(false)});
+d.addEventListener("cancel",function(e){e.preventDefault();set(false)});
+d.addEventListener("close",function(){document.body.style.overflow="";pressed(false)});
+d.querySelector(".av-tabs").addEventListener("click",function(e){var b=e.target.closest("button");if(b){tab=b.getAttribute("data-tab");show()}});
+d.querySelector(".av-tabs").addEventListener("keydown",function(e){var k=["md","llms","json"],i=k.indexOf(tab);if(e.key==="ArrowRight"||e.key==="ArrowLeft"){i=(i+(e.key==="ArrowRight"?1:2))%3;tab=k[i];show();d.querySelector('[data-tab="'+tab+'"]').focus();e.preventDefault()}});
+cp.addEventListener("click",function(){var x=docs[tab];if(!x||!navigator.clipboard)return;navigator.clipboard.writeText(x.t).then(function(){cp.textContent="copied";setTimeout(function(){cp.textContent="copy"},1500)},function(){})});
+addEventListener("hashchange",sync);sync();
 })();`;
 
 function footer(): string {

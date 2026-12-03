@@ -2,6 +2,7 @@
 import { artSvg } from "../art";
 import { AGENT_NAMES, cardStats, verdictOf } from "../card";
 import type { Entry } from "../db";
+import { profileSentence } from "../agent";
 import { MARK, ORIGIN, SITE, esc, fmt, page } from "../html";
 
 const CSS = `
@@ -42,6 +43,7 @@ const CSS = `
 .side .k{font-size:15px}
 .side .h2{margin-top:8px}
 .side .rank{margin-top:10px;font-size:17px;color:#2a2d44}
+.side .sum{margin-top:12px;font-size:17px;line-height:1.45;color:#2a2d44;max-width:560px}
 .parts{margin-top:28px;border-top:1px solid var(--line)}
 .parts > div{padding:12px 0;border-bottom:1px solid var(--line)}
 .parts .row{display:flex;justify-content:space-between;font-size:15px;font-weight:560}
@@ -112,7 +114,8 @@ export function profilePage(o: { e: Entry; rank: { rank: number; of: number }; n
 ${card}
 <section class="side">
   <div class="k">${handle}${e.x_handle ? ` · <a href="https://x.com/${esc(e.x_handle)}" rel="noopener">@${esc(e.x_handle)}</a>` : ""}</div>
-  <h1 class="h2">${p.score.total} points. ${esc(p.score.tier)}.</h1>
+  <h1 class="h2">${handle}'s ${p.year}: ${p.score.total} points, ${esc(p.score.tier)}.</h1>
+  <p class="sum">${esc(profileSentence(e.handle, p))}</p>
   <p class="rank">${p.demo ? "demo card. it stays off the board." : `rank ${fmt(o.rank.rank)} of ${fmt(o.rank.of)} on the ${p.year} board.`}</p>
   <div class="parts">${parts}</div>
   <div class="facts">${facts.map(([n, l]) => `<div><div class="px">${esc(n)}</div><div class="sm">${esc(l)}</div></div>`).join("")}</div>
@@ -124,11 +127,31 @@ ${card}
 
   return page(
     {
-      title: `${e.handle}: ${p.score.total}, ${p.archetype.name.toLowerCase()} · devwrap ${p.year}`,
-      description: `${e.handle} scored ${p.score.total}/100 (${p.score.tier}) on devwrap ${p.year}. ${fmt(p.totals.prompts)} prompts to ai coding agents. what's yours? npx devwrap`,
+      title: `${e.handle}'s devwrap ${p.year}: ${p.archetype.name.toLowerCase()}, score ${p.score.total}`,
+      description: `${profileSentence(e.handle, p)} what's yours? npx devwrap`,
       path: `/u/${encodeURIComponent(e.handle)}`,
       image: `${ORIGIN}/og/${encodeURIComponent(e.handle)}.png?v=${e.updated_at.toString(36)}`,
       imageAlt: `${e.handle}'s devwrap ${p.year} card: ${p.archetype.name}, score ${p.score.total}`,
+      noindex: p.demo,
+      md: true,
+      ld: [
+        {
+          "@context": "https://schema.org",
+          "@type": "ProfilePage",
+          url,
+          name: `${e.handle}'s devwrap ${p.year}`,
+          dateModified: new Date(e.updated_at).toISOString(),
+          mainEntity: {
+            "@type": "Person",
+            name: e.handle,
+            identifier: e.handle,
+            url,
+            description: profileSentence(e.handle, p),
+            image: `${ORIGIN}/og/${encodeURIComponent(e.handle)}.png`,
+          },
+          isPartOf: { "@type": "WebSite", name: "devwrap", url: ORIGIN + "/" },
+        },
+      ],
     },
     body,
     { css: CSS, nonce: o.nonce },
