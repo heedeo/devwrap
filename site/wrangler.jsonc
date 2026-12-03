@@ -37,7 +37,7 @@
       "binding": "DB",
       "database_name": "devwrapped-leaderboard",
       // Placeholder. The owner pastes the id that `wrangler d1 create` prints.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "7f7c6010-acea-4044-86fd-92470f8caf23",
       "migrations_dir": "migrations"
     }
   ],
