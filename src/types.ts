@@ -3,7 +3,17 @@
 // Fields marked LOCAL-ONLY may contain the user's own words and must never be
 // drawn on a share card or sent anywhere.
 
-export type AgentId = "claude" | "codex" | "cursor" | "opencode" | "gemini";
+export type AgentId =
+  | "claude"
+  | "codex"
+  | "cursor"
+  | "opencode"
+  | "gemini"
+  | "copilot"
+  | "cline"
+  | "roo"
+  | "kilo"
+  | "aider";
 
 /** Inclusive date window, YYYY-MM-DD in local time. */
 export interface DateWindow {
@@ -24,6 +34,7 @@ export interface AgentStats {
   prompts: number; // prompts the human typed
   sessions: number;
   activeDays: number;
+  hours: number; // active hours with this agent, same rule as totals.hours
   /** Oldest and newest day with any data from this agent this year. */
   window: DateWindow | null;
   /** null means the tool does not keep token counts on disk. */
@@ -126,6 +137,45 @@ export interface Stats {
   languages: { name: string; edits: number }[];
   /** Repo folder names. The page hides them on share cards by default. */
   repos: { name: string; prompts: number; commits: number }[];
+
+  /**
+   * What the user actually built, one entry per repo, sorted by prompts.
+   * `name` is the project's own name (package.json name, Cargo/pyproject name,
+   * README title, or git remote repo name), falling back to the folder name.
+   * `kind` is what it is, detected from files and dependencies, e.g.
+   * "mcp server", "chrome extension", "next.js app", "cli", "python tool".
+   * Hidden on share cards by default, like repos.
+   */
+  projects: { name: string; kind: string | null; prompts: number; commits: number; stack: string[] }[];
+
+  /** A name for the user based on what they shipped. Safe for share cards. */
+  shipped: {
+    title: string; // e.g. "the mcp plumber"
+    line: string; // e.g. "3 mcp servers, 2 chrome extensions and a pen test kit."
+    kinds: { kind: string; count: number }[]; // counts of project kinds, top first
+  };
+
+  /** Frustration stats. Counts are safe for cards. */
+  rage: {
+    count: number; // prompts with a swear, ALL CAPS, "!!", or a "still broken" phrase
+    pct: number;
+    swears: number; // total swear words, not prompts
+    exclaims: number; // prompts with "!!" or more
+    wtf: number; // "wtf", "why", "what the" style prompts
+    peakDay: { date: string; count: number } | null;
+    peakMonth: { month: number; count: number } | null;
+    peakHour: number | null;
+    /** Most used swear words. Cards must mask them (f***). */
+    topSwears: { word: string; count: number }[];
+    /** LOCAL-ONLY. The angriest prompt, at most 140 chars. */
+    angriest: { text: string; date: string; agent: AgentId } | null;
+  };
+
+  /** The latest-at-night prompt of the year, local time. */
+  latestPrompt: { date: string; time: string; agent: AgentId } | null;
+
+  /** Top models across all agents. */
+  topModels: { name: string; tokens: number; messages: number }[];
 
   git: {
     repos: number;

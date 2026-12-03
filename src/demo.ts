@@ -40,7 +40,7 @@ export function demoStats(year = new Date().getFullYear()): Stats {
     user: { name: "demo" },
     agents: [
       {
-        id: "claude", name: "Claude Code", prompts: 6412, sessions: 811, activeDays: 201,
+        id: "claude", name: "Claude Code", hours: 880, prompts: 6412, sessions: 811, activeDays: 201,
         window: { from: `${year}-01-09`, to: `${year}-12-02` },
         tokens: { input: 41_200_000, output: 18_900_000, cacheRead: 2_310_000_000, cacheWrite: 96_000_000 },
         tokenWindow: { from: `${year}-11-03`, to: `${year}-12-02` },
@@ -53,7 +53,7 @@ export function demoStats(year = new Date().getFullYear()): Stats {
         note: "Claude Code keeps full transcripts for 30 days by default.",
       },
       {
-        id: "codex", name: "Codex", prompts: 1980, sessions: 240, activeDays: 96,
+        id: "codex", name: "Codex", hours: 260, prompts: 1980, sessions: 240, activeDays: 96,
         window: { from: `${year}-05-02`, to: `${year}-12-01` },
         tokens: { input: 22_000_000, output: 6_100_000, cacheRead: 410_000_000, cacheWrite: 0 },
         tokenWindow: { from: `${year}-05-02`, to: `${year}-12-01` },
@@ -62,13 +62,13 @@ export function demoStats(year = new Date().getFullYear()): Stats {
         note: null,
       },
       {
-        id: "cursor", name: "Cursor", prompts: 1320, sessions: 98, activeDays: 70,
+        id: "cursor", name: "Cursor", hours: 140, prompts: 1320, sessions: 98, activeDays: 70,
         window: { from: `${year}-01-03`, to: `${year}-11-28` },
         tokens: null, tokenWindow: null, costUSD: null, unpricedTokens: 0, models: [],
         note: "Cursor does not keep token counts on disk.",
       },
       {
-        id: "opencode", name: "OpenCode", prompts: 210, sessions: 31, activeDays: 19,
+        id: "opencode", name: "OpenCode", hours: 32, prompts: 210, sessions: 31, activeDays: 19,
         window: { from: `${year}-09-12`, to: `${year}-11-30` },
         tokens: { input: 3_100_000, output: 900_000, cacheRead: 40_000_000, cacheWrite: 1_000_000 },
         tokenWindow: { from: `${year}-09-12`, to: `${year}-11-30` },
@@ -128,6 +128,35 @@ export function demoStats(year = new Date().getFullYear()): Stats {
       { name: "heedeo", prompts: 3120, commits: 640 }, { name: "landing", prompts: 1410, commits: 210 },
       { name: "film-src", prompts: 880, commits: 90 }, { name: "api", prompts: 610, commits: 155 },
       { name: "scratch", prompts: 402, commits: 0 },
+    ],
+    projects: [
+      { name: "heedeo", kind: "next.js app", prompts: 3120, commits: 640, stack: ["next.js", "cloudflare", "typescript"] },
+      { name: "kroda-mcp", kind: "mcp server", prompts: 1410, commits: 210, stack: ["typescript", "mcp"] },
+      { name: "tab-guard", kind: "chrome extension", prompts: 880, commits: 90, stack: ["typescript"] },
+      { name: "swar", kind: "python tool", prompts: 610, commits: 155, stack: ["python", "pytorch"] },
+      { name: "film-src", kind: "video", prompts: 402, commits: 40, stack: ["remotion"] },
+    ],
+    shipped: {
+      title: "the mcp plumber",
+      line: "3 mcp servers, 2 chrome extensions and 4 next.js apps.",
+      kinds: [
+        { kind: "next.js app", count: 4 }, { kind: "mcp server", count: 3 },
+        { kind: "chrome extension", count: 2 }, { kind: "python tool", count: 2 }, { kind: "cli", count: 1 },
+      ],
+    },
+    rage: {
+      count: 742, pct: 7.5, swears: 377, exclaims: 210, wtf: 96,
+      peakDay: { date: `${year}-11-18`, count: 41 },
+      peakMonth: { month: 11, count: 190 },
+      peakHour: 2,
+      topSwears: [{ word: "fuck", count: 201 }, { word: "shit", count: 88 }, { word: "damn", count: 40 }],
+      angriest: { text: "WHY IS THE NAVBAR STILL BROKEN", date: `${year}-11-18`, agent: "claude" },
+    },
+    latestPrompt: { date: `${year}-08-02`, time: "04:51", agent: "claude" },
+    topModels: [
+      { name: "claude-opus-5-5", tokens: 1_700_000_000, messages: 21_400 },
+      { name: "claude-sonnet-5-5", tokens: 685_000_000, messages: 10_000 },
+      { name: "gpt-5.5", tokens: 438_000_000, messages: 5_200 },
     ],
     git: {
       repos: 14, commits: 2104, added: 412_300, removed: 160_800, agentCommits: 1290, agentCommitPct: 61.3,
