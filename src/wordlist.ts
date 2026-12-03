@@ -3,18 +3,21 @@
 //
 // English words come from SCOWL (Spell Checker Oriented Word Lists), levels 10
 // and 20, plus rarer level 35 and 40 words that sit one edit from a common
-// word. SCOWL notice:
-//
-//   Copyright 2000-2018 by Kevin Atkinson
-//
-//   Permission to use, copy, modify, distribute and sell these word lists, the
-//   associated scripts, the output created from the scripts, and its
-//   documentation for any purpose is hereby granted without fee, provided that
-//   the above copyright notice appears in all copies and that both that
-//   copyright notice and this permission notice appear in supporting
-//   documentation. Kevin Atkinson makes no representations about the
-//   suitability of this array for any purpose. It is provided "as is" without
-//   express or implied warranty.
+// word. The notice below is a legal comment, so the bundle keeps it.
+
+/*! SCOWL word list (http://wordlist.aspell.net/)
+ *
+ * Copyright 2000-2018 by Kevin Atkinson
+ *
+ * Permission to use, copy, modify, distribute and sell these word lists, the
+ * associated scripts, the output created from the scripts, and its
+ * documentation for any purpose is hereby granted without fee, provided that
+ * the above copyright notice appears in all copies and that both that
+ * copyright notice and this permission notice appear in supporting
+ * documentation. Kevin Atkinson makes no representations about the
+ * suitability of this array for any purpose. It is provided "as is" without
+ * express or implied warranty.
+ */
 
 /** Words that developers type to agents. Add to this list by hand. */
 const CODE = `
