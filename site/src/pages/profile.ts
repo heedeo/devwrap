@@ -360,7 +360,7 @@ export function profileStoryHtml(o: { e: Entry; rank: { rank: number; of: number
       ${agents ? `<p class="dwp-rank">with ${esc(agents)}${p.topModels.length ? `. top models: ${esc(p.topModels.join(", "))}` : ""}.</p>` : ""}
       <div class="dwp-acts"><button class="dwp-b solid" type="button" data-dwp-copy="${esc(url)}">copy link</button><a class="dwp-b" href="${esc(xHref)}" target="_blank" rel="noopener">post on x</a><a class="dwp-b" href="/#board">see the leaderboard</a></div>
     </div>
-    <figure class="dwp-shot"><img src="${esc(img)}" width="1200" height="630" loading="lazy" decoding="async" alt="${handle}'s devwrap ${p.year} card: ${esc(p.archetype.name.toLowerCase())}, score ${p.score.total}, ${esc(p.score.tier)}"><figcaption>the share card. <a href="/og/${encodeURIComponent(e.handle)}.png" download="${handle}-devwrap-${p.year}.png">download it</a>.</figcaption></figure>
+    <figure class="dwp-shot"><img src="${esc(img.slice(ORIGIN.length))}" width="1200" height="630" loading="lazy" decoding="async" alt="${handle}'s devwrap ${p.year} card: ${esc(p.archetype.name.toLowerCase())}, score ${p.score.total}, ${esc(p.score.tier)}"><figcaption>the share card. <a href="/og/${encodeURIComponent(e.handle)}.png" download="${handle}-devwrap-${p.year}.png">download it</a>.</figcaption></figure>
   </div>
   <div class="dwp-cols">
     <div><h2 class="dwp-h2">score, part by part</h2><div class="dwp-parts">${parts}</div></div>
