@@ -164,7 +164,11 @@ export function scorePublish(p: SharePayload, stored: AgentDays[] | null, b: Bou
   const metrics = bounded(p.year, checked.days);
   // One session cannot be longer than all the active time.
   const longestSession = Math.min(p.longestSession?.minutes ?? 0, metrics.minutes, 2 * DAY_MINUTES);
-  return { days: checked.days, metrics, longestSession, reasons: [...new Set([...checked.reasons, ...totalsReasons(p, metrics)])].sort() };
+  // The card's totals must match the days sent with them. Compare with the incoming days, not the merged ones:
+  // a frozen day keeps its old value, so an honest republish (a day that was partial at the first publish,
+  // or old history from a new machine) would otherwise look like a card that claims too much.
+  const sent = bounded(p.year, p.days ?? []);
+  return { days: checked.days, metrics, longestSession, reasons: [...new Set([...checked.reasons, ...totalsReasons(p, sent)])].sort() };
 }
 
 /** The columns that decide if a row may rank. */

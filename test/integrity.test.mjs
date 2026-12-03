@@ -115,6 +115,27 @@ test("scorePublish: recompute from the days, check totals, cap the session", () 
   assert.deepEqual(lie.reasons, ["days", "totals"], "card totals far above the days");
 });
 
+test("scorePublish: an honest republish after the freeze is not suspect", () => {
+  // First publish on 06-30, mid-day: 06-30 has 4 prompts so far.
+  const first = { year: 2026, totals: { prompts: 24, activeDays: 3 }, days: [{ a: "claude", d: [[doy(6, 28), 1, 10, 100, 30], [doy(6, 29), 1, 10, 100, 30], [doy(6, 30), 1, 4, 40, 10]] }] };
+  const s1 = I.scorePublish(first, null, B, NOW);
+  assert.deepEqual(s1.reasons, []);
+  // A month later: 06-30 is frozen at 4, but the card now counts the full day (40),
+  // plus old history from a second machine on 05-01 (frozen, never stored).
+  const later = NOW + 31 * 86_400_000;
+  const again = {
+    year: 2026, totals: { prompts: 80, activeDays: 4 },
+    days: [{ a: "claude", d: [[doy(5, 1), 1, 20, 100, 30], [doy(6, 28), 1, 10, 100, 30], [doy(6, 29), 1, 10, 100, 30], [doy(6, 30), 1, 40, 400, 60]] }],
+  };
+  const s2 = I.scorePublish(again, s1.days, B, later);
+  assert.deepEqual(s2.reasons, [], "totals match the days that were sent");
+  assert.equal(s2.metrics.prompts, 24, "the board still uses the frozen values");
+  assert.equal(s2.metrics.activeDays, 3);
+  // A card that claims more than the days it sends is still caught after the freeze.
+  const lie = I.scorePublish({ ...again, totals: { prompts: 900, activeDays: 4 } }, s1.days, B, later);
+  assert.deepEqual(lie.reasons, ["totals"]);
+});
+
 test("clean row: suspect, new, thin and old-cli rows stay off the boards", () => {
   const base = { has_days: 1, suspect: 0, active_days: 30, created_at: NOW - 2 * 86_400_000 };
   assert.equal(I.boardState(base, NOW), "clean");
