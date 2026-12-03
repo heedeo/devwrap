@@ -55,7 +55,7 @@ privacy
   the html recap holds a few of your own prompt snippets, so it is
   written with owner-only permissions. share cards never include them.
 
-made by heedeo. https://wrapped.heedeo.com
+made by heedeo. https://devwrap.heedeo.com
 `;
 
 // ---------- terminal output ----------
@@ -108,7 +108,7 @@ async function intro(year: number, status: string) {
     tt,
     dim("your year with ai coding agents"),
     "",
-    dim("by ") + "heedeo" + dim("  ·  wrapped.heedeo.com"),
+    dim("by ") + "heedeo" + dim("  ·  devwrap.heedeo.com"),
     dim(status),
     "",
   ];
@@ -316,7 +316,7 @@ async function reveal(s: Stats, outPath: string, willOpen: boolean) {
   if (s.tips.length) out();
   await arrow(willOpen ? "opening your wrapped" : "wrote your wrapped");
   out("  " + blue(shown));
-  out("  " + dim("share your card and tag it: ") + "wrapped.heedeo.com");
+  out("  " + dim("share your card and tag it: ") + "devwrap.heedeo.com");
   out();
 }
 

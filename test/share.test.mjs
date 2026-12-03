@@ -72,7 +72,7 @@ test("the payload has exactly the allowlisted keys", () => {
 test("the URL carries the data in the fragment and round-trips", () => {
   const p = buildSharePayload(demoStats(2026));
   const url = shareUrl(p);
-  assert.ok(url.startsWith("https://wrapped.heedeo.com/submit#"));
+  assert.ok(url.startsWith("https://devwrap.heedeo.com/submit#"));
   const frag = url.split("#")[1];
   assert.match(frag, /^[A-Za-z0-9_-]+$/, "base64url only");
   assert.deepEqual(decodeSharePayload(frag), p);

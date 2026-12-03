@@ -1,6 +1,6 @@
 # devwrapped
 
-your year with ai coding agents. made by [heedeo](https://wrapped.heedeo.com/?utm_source=devwrapped&utm_medium=readme).
+your year with ai coding agents. made by [heedeo](https://devwrap.heedeo.com/?utm_source=devwrapped&utm_medium=readme).
 
 ```sh
 npx devwrap

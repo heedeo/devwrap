@@ -37,7 +37,7 @@
   ],
   "author": "Heedeo (https://heedeo.com)",
   "license": "MIT",
-  "homepage": "https://wrapped.heedeo.com/?utm_source=devwrapped",
+  "homepage": "https://devwrap.heedeo.com/?utm_source=devwrapped",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/heedeo/devwrap.git"

@@ -2,7 +2,7 @@
   "name": "devwrapped-site",
   "private": true,
   "type": "module",
-  "description": "wrapped.heedeo.com: the devwrapped leaderboard, share pages and OG cards. A Cloudflare Worker with D1.",
+  "description": "devwrap.heedeo.com: the devwrapped leaderboard, share pages and OG cards. A Cloudflare Worker with D1.",
   "scripts": {
     "dev": "wrangler dev",
     "migrate:local": "wrangler d1 migrations apply devwrapped-leaderboard --local",

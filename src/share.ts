@@ -1,5 +1,5 @@
 // The share payload: the only data that can leave the user's machine, and only
-// when the user presses publish on wrapped.heedeo.com. It is an allowlist.
+// when the user presses publish on devwrap.heedeo.com. It is an allowlist.
 // Each field is copied by name from Stats. Nothing here can hold a prompt, a
 // word, a phrase, a file name, a repo or project name, a path, an email or a
 // git remote. Pure code with no Node APIs, so the CLI, the story page and the
@@ -12,7 +12,7 @@ export type Tier = Score["tier"];
 export type PartId = Score["parts"][number]["id"];
 
 export const SHARE_VERSION = 1;
-export const SITE_ORIGIN = "https://wrapped.heedeo.com";
+export const SITE_ORIGIN = "https://devwrap.heedeo.com";
 
 export interface SharePayload {
   v: typeof SHARE_VERSION;

@@ -1,4 +1,4 @@
-// wrapped.heedeo.com: the devwrapped leaderboard, share pages and OG cards.
+// devwrap.heedeo.com (and the old wrapped.heedeo.com, which redirects): the leaderboard, share pages and OG cards.
 //
 // DEPLOY IS OWNER-APPROVED. Nobody runs `wrangler deploy`, `wrangler d1 create`,
 // a `--remote` command or a DNS change without the owner's approval.
@@ -27,6 +27,9 @@
   "workers_dev": false,
   "routes": [
     // Owner-approved deploy only. The custom domain makes the DNS record on deploy.
+    { "pattern": "devwrap.heedeo.com", "custom_domain": true },
+    { "pattern": "devwrap.heedeo.com/*", "zone_name": "heedeo.com" },
+    // The first domain. It 301s to devwrap.heedeo.com so shared links keep working.
     { "pattern": "wrapped.heedeo.com", "custom_domain": true },
     // heedeo.com has a catch-all "*/*" zone route to heedeo-edge, and a zone route
     // wins over a custom domain. So this host needs a zone route of its own too.

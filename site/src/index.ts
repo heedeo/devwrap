@@ -1,4 +1,4 @@
-// wrapped.heedeo.com. One Worker, server-rendered pages, D1 for the board.
+// devwrap.heedeo.com. One Worker, server-rendered pages, D1 for the board.
 import geistWoff2 from "../../assets/Geist-Variable.woff2";
 import pixelWoff2 from "../../assets/GeistPixel-Square.woff2";
 import { artSvg } from "./art";
@@ -142,6 +142,11 @@ async function unpublish(req: Request, env: Env, handle: string): Promise<Respon
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
+    // The site moved from wrapped.heedeo.com. 308 keeps the method for old CLI POSTs.
+    if (url.hostname === "wrapped.heedeo.com") {
+      url.hostname = "devwrap.heedeo.com";
+      return Response.redirect(url.toString(), req.method === "GET" || req.method === "HEAD" ? 301 : 308);
+    }
     const path = url.pathname;
     const m = req.method;
     const n = nonce();

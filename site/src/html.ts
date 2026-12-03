@@ -2,8 +2,8 @@
 // Pages are server-rendered strings. Scripts are inline, tiny and carry a
 // per-response nonce, so the CSP blocks every other script.
 
-export const SITE = "wrapped.heedeo.com";
-export const ORIGIN = "https://wrapped.heedeo.com";
+export const SITE = "devwrap.heedeo.com";
+export const ORIGIN = "https://devwrap.heedeo.com";
 export const HEEDEO_URL = "https://heedeo.com/?utm_source=devwrapped";
 export const REPO_URL = "https://github.com/heedeo/devwrap";
 

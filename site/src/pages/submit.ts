@@ -62,7 +62,7 @@ export function submitPage(o: { nonce: string; heedeoScript: string | null }): s
     <form id="f" novalidate>
       <div class="grp">
         <label class="lb" for="h">your handle</label>
-        <div class="field"><span>wrapped.heedeo.com/u/</span><input id="h" name="handle" required minlength="2" maxlength="24" pattern="[a-z0-9_\\-]{2,24}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+        <div class="field"><span>devwrap.heedeo.com/u/</span><input id="h" name="handle" required minlength="2" maxlength="24" pattern="[a-z0-9_\\-]{2,24}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
         <div class="hint">2 to 24 characters: a to z, 0 to 9, _ and -.</div>
       </div>
       <div class="grp">
