@@ -11,7 +11,7 @@ const term = await loadSrc("src/term.ts");
 const { ownerFromRemote } = await loadSrc("src/remote.ts");
 const { renderHtml, shareUrlFor } = await loadSrc("src/html.ts");
 const { demoStats } = await loadSrc("src/demo.ts");
-const { typingState, applyKey, parseKeys, pasteText, renderPrompt, bigDigits, colorLevel, makePaint, strip, visibleLength } = term;
+const { typingState, applyKey, parseKeys, pasteText, renderPrompt, bigDigits, colorLevel, makePaint, strip, visibleLength, clip } = term;
 
 // ---------- username input ----------
 
@@ -171,6 +171,16 @@ test("color level: truecolor, 256, then plain", () => {
   assert.equal(colorLevel({ TERM: "dumb" }, true), 0);
   assert.equal(makePaint(2).fg("#FF4D2E")("x"), "\x1b[38;5;209mx\x1b[39m");
   assert.equal(makePaint(0).grad("abc"), "abc");
+});
+
+test("clip: redrawn lines never wrap, escape codes stay whole", () => {
+  assert.equal(clip("short", 10), "short");
+  assert.equal(clip("abcdefghij", 5), "abcd…");
+  const styled = makePaint(3).yellow("github rate limit reached. it resets at 12:30 UTC.");
+  const c = clip(styled, 20);
+  assert.equal(visibleLength(c), 20);
+  assert.ok(c.startsWith("\x1b[38;2;"), "the color code is kept whole");
+  assert.ok(c.includes("\x1b[0m"), "the style is reset after the cut");
 });
 
 // ---------- html ----------

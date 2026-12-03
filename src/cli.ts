@@ -15,7 +15,7 @@ import { renderHtml } from "./html.js";
 import { fetchGitHub, isValidGitHubUser } from "./github.js";
 import { suggestGitHubUser } from "./remote.js";
 import {
-  BLUE, LIME, PINK, LiveSteps, Term, bigDigits, colorLevel, easeOut, gradientAt, makePaint, promptGitHub, strip,
+  BLUE, LIME, PINK, LiveSteps, Term, bigDigits, clip, colorLevel, easeOut, gradientAt, makePaint, promptGitHub, strip,
 } from "./term.js";
 import type { GitHubStats, Stats } from "./types.js";
 
@@ -116,12 +116,15 @@ async function intro(year: number, status: string) {
   t.hideCursor();
   t.startKeys(); // any key skips the intro, and never reaches the prompt
   out();
+  const cols = process.stdout.columns || 80;
   for (let i = 0; i < MARK.length; i++) {
-    out("  " + brand(MARK[i].padEnd(17)) + "  " + lines[i]);
+    // Clipped: the sweep redraws in place, so no intro line may wrap.
+    out(clip("  " + brand(MARK[i].padEnd(17)) + "  " + lines[i], cols - 1));
     await t.sleep(30);
   }
   if (sweep) {
-    const draw = (x: number) => t.write(`\x1b[6A\r\x1b[2K  ${brand(MARK[1].padEnd(17))}  ${sweepTitle(title, x)}\x1b[6B\r`);
+    const draw = (x: number) =>
+      t.write(`\x1b[6A\r\x1b[2K${clip(`  ${brand(MARK[1].padEnd(17))}  ${sweepTitle(title, x)}`, cols - 1)}\x1b[6B\r`);
     if (t.skip) draw(1);
     else await t.anim(900, draw);
   }

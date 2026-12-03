@@ -93,6 +93,32 @@ export function makePaint(level: ColorLevel): Paint {
 export const strip = (s: string) => s.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "");
 export const visibleLength = (s: string) => [...strip(s)].length;
 
+/**
+ * Cut a styled line to `max` visible characters, keeping escape codes intact.
+ * Lines that are redrawn in place must never wrap, or the redraw leaves stale rows.
+ */
+export function clip(s: string, max: number): string {
+  if (visibleLength(s) <= max) return s;
+  let out = "";
+  let seen = 0;
+  const re = /\x1b\[[0-9;?]*[A-Za-z]/y;
+  for (let i = 0; i < s.length; ) {
+    re.lastIndex = i;
+    const m = re.exec(s);
+    if (m) {
+      out += m[0];
+      i += m[0].length;
+      continue;
+    }
+    const ch = String.fromCodePoint(s.codePointAt(i)!);
+    if (seen >= max - 1) break;
+    out += ch;
+    seen++;
+    i += ch.length;
+  }
+  return out + (s.includes("\x1b[") ? "\x1b[0m" : "") + "…";
+}
+
 // ---------- keys ----------
 
 export type KeyName =
@@ -252,12 +278,12 @@ export function renderPrompt(st: PromptState, p: Paint, width: number, on: boole
   const status = bad
     ? p.red(`× ${msg}`)
     : st.suggested
-      ? p.dim("suggested from this folder's git remote. edit it, or press enter.")
+      ? p.dim("suggested from this folder's git remote")
       : ty.state === "partial"
         ? p.dim(msg ?? "")
         : "";
   return [
-    "  " + p.bold("add your github year") + p.dim("  optional · public data from api.github.com"),
+    "  " + p.bold("add your github year") + p.dim("  public data from api.github.com"),
     "  " + border("╭" + "─".repeat(width + 2) + "╮"),
     "  " + border("│") + " " + p.dim(PREFIX) + body + pad + " " + border("│"),
     "  " + border("╰" + "─".repeat(width + 2) + "╯"),
@@ -534,7 +560,8 @@ export function promptGitHub(term: Term, suggestion: string | null): Promise<Pro
   let on = true;
   let drawn = 0;
   const draw = () => {
-    const lines = renderPrompt(st, p, width, on);
+    const cols = term.out.columns || 80;
+    const lines = renderPrompt(st, p, width, on).map((l) => clip(l, cols - 1));
     term.write((drawn ? `\x1b[${drawn}A` : "") + lines.map((l) => "\r\x1b[2K" + l).join("\n") + "\n");
     drawn = lines.length;
   };
@@ -654,7 +681,8 @@ export class LiveSteps {
   private redraw() {
     if (!this.tty) return;
     this.clearArea();
-    const lines = this.area();
+    const cols = this.err.columns || 80;
+    const lines = this.area().map((l) => clip(l, cols - 1));
     if (lines.length) this.err.write(lines.join("\n") + "\n");
     this.drawn = lines.length;
   }
