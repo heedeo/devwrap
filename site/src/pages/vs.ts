@@ -13,10 +13,10 @@ const CSS = `
 .duel{margin-top:36px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--ink);background:var(--paper)}
 .duel .side{padding:24px 26px 10px;min-width:0}
 .duel .side + .side{border-left:1px solid var(--ink)}
-.duel .who{font-size:28px;font-weight:640;letter-spacing:-.035em;line-height:1.1;overflow-wrap:anywhere}
-.duel .who small{display:block;font-size:14px;font-weight:500;letter-spacing:0;color:var(--mute);margin-top:4px}
+.duel .nm{font-size:28px;font-weight:640;letter-spacing:-.035em;line-height:1.1;overflow-wrap:anywhere}
+.duel .nm small{display:block;font-size:14px;font-weight:500;letter-spacing:0;color:var(--mute);margin-top:4px}
 .duel .them{background:var(--blue);color:#fff}
-.duel .them .who small,.duel .them dt{color:rgba(255,255,255,.72)}
+.duel .them .nm small,.duel .them dt{color:rgba(255,255,255,.72)}
 .duel dl{margin-top:18px;border-top:1px solid currentColor}
 .duel .them dl{border-top-color:rgba(255,255,255,.35)}
 .duel dl > div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -25,7 +25,7 @@ const CSS = `
 .duel dt{font-size:14px;font-weight:520;color:var(--mute)}
 .duel dd{font-size:26px;line-height:1;white-space:nowrap}
 .duel .you dd{color:#b9bbc8}
-.duel .you .who{color:var(--mute)}
+.duel .you .nm{color:var(--mute)}
 .cmdv{margin-top:28px;display:flex;align-items:stretch;border:1px solid var(--ink);max-width:640px;background:var(--paper)}
 .cmdv code{flex:1;min-width:0;font-family:"Geist",sans-serif;font-size:26px;font-weight:600;letter-spacing:-.03em;padding:16px 20px;overflow-wrap:anywhere}
 .cmdv code i{font-style:normal;color:var(--blue)}
@@ -37,7 +37,7 @@ const CSS = `
 @media (max-width:720px){
   .vs{margin-top:20px}
   .duel .side{padding:18px 14px 6px}
-  .duel .who{font-size:20px}
+  .duel .nm{font-size:20px}
   .duel dt{font-size:12.5px}
   .duel dd{font-size:19px}
   .duel dl > div{flex-direction:column;align-items:flex-start;gap:4px;padding:10px 0}
@@ -68,8 +68,8 @@ export function vsPage(o: { card: DuelCard; archetype: string; nonce: string }):
   <h1 class="h1">@${esc(h)} wants a duel.</h1>
   <p class="lede">one command reads your agent history on your machine and puts your year next to theirs. each side wins something.</p>
   <div class="duel">
-    <div class="side them"><div class="who">@${esc(h)}<small>${esc(o.archetype.toLowerCase())}, ${o.card.year}. self-reported.</small></div>${rows(o.card)}</div>
-    <div class="side you"><div class="who">you<small>run the command to fill this side.</small></div>${rows(null)}</div>
+    <div class="side them"><div class="nm">@${esc(h)}<small>${esc(o.archetype.toLowerCase())}, ${o.card.year}. self-reported.</small></div>${rows(o.card)}</div>
+    <div class="side you"><div class="nm">you<small>run the command to fill this side.</small></div>${rows(null)}</div>
   </div>
   <div class="cmdv"><code><i>npx</i> devwrap vs ${esc(h)}</code><button type="button" id="cpv" data-copy="${esc(cmd)}">copy</button></div>
   <p class="vsn"><b>your prompts never leave your machine.</b> the duel needs only @${esc(h)}'s public counts. nothing is sent about you unless you publish.</p>

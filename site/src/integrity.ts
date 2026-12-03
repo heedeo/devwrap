@@ -196,7 +196,7 @@ export function appealUrl(handle: string): string {
 export function boardNote(s: BoardState): string {
   switch (s) {
     case "suspect":
-      return "withheld from the global board: a day went over our limits. it stays on this page.";
+      return "withheld from the global board: some counts did not pass our checks. it stays on this page.";
     case "few_days":
       return "not on the global board yet: it needs 7 active days.";
     case "waiting":

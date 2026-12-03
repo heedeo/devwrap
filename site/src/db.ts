@@ -9,7 +9,7 @@ export type Board = "days" | "weeks" | "streak" | "week";
 export const BOARDS: { id: Board; label: string }[] = [
   { id: "days", label: "active days" },
   { id: "weeks", label: "active weeks" },
-  { id: "streak", label: "longest streak" },
+  { id: "streak", label: "streak" },
   { id: "week", label: "this week" },
 ];
 export const DEFAULT_BOARD: Board = "days";
