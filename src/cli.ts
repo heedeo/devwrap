@@ -1,6 +1,6 @@
 // heedeo-codewrapped: your year with AI coding agents.
 // Reads local history, writes one self-contained HTML recap, and opens it.
-// Nothing is sent anywhere. Source: https://github.com/arjanchaudharyy/heedeo-codewrapped
+// Nothing is sent anywhere. Source: https://github.com/heedeo/codewrapped
 import { existsSync, writeFileSync, chmodSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { join, resolve } from "node:path";
@@ -195,6 +195,6 @@ async function main() {
 
 main().catch((err) => {
   process.stderr.write(`\nheedeo-codewrapped failed: ${err?.message ?? err}\n`);
-  process.stderr.write("please open an issue: https://github.com/arjanchaudharyy/heedeo-codewrapped/issues\n");
+  process.stderr.write("please open an issue: https://github.com/heedeo/codewrapped/issues\n");
   process.exit(1);
 });

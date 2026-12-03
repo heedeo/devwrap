@@ -39,7 +39,7 @@
   "homepage": "https://heedeo.com/?utm_source=codewrapped",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/arjanchaudharyy/heedeo-codewrapped.git"
+    "url": "git+https://github.com/heedeo/codewrapped.git"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
