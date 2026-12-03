@@ -141,8 +141,8 @@ async function publish(req: Request, env: Env): Promise<Response> {
   const gh = await githubUser(env, r.handle, nowMs);
   if (gh.found === false)
     return json(400, { error: "no_github_user", message: `there is no github user @${r.display}. use your github username.` });
-  // Show the name as typed, or as GitHub spells it when the letters match.
-  const display = gh.found ? gh.login : r.display;
+  // Shown as typed. The key stays lowercase.
+  const display = r.display;
 
   // A new handle is a sign-up: run the Heedeo check.
   const secret = env.HEEDEO_SECRET_KEY ?? "";
