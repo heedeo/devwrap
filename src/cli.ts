@@ -11,11 +11,12 @@ import { parseArgs } from "node:util";
 import template from "./page/template.html";
 import { collect } from "./collect.js";
 import { demoStats } from "./demo.js";
-import { renderHtml } from "./html.js";
+import { renderHtml, shareUrlFor } from "./html.js";
 import { fetchGitHub, isValidGitHubUser } from "./github.js";
 import { suggestGitHubUser } from "./remote.js";
 import {
   BLUE, LIME, PINK, LiveSteps, Term, bigDigits, clip, colorLevel, easeOut, gradientAt, makePaint, promptGitHub, strip,
+  promptPublish, shouldAskPublish,
 } from "./term.js";
 import type { GitHubStats, Stats } from "./types.js";
 
@@ -382,6 +383,8 @@ async function main() {
       demo: { type: "boolean", default: false },
       github: { type: "string" },
       "no-github": { type: "boolean", default: false },
+      // hidden: never ask "publish your card?"
+      "no-publish": { type: "boolean", default: false },
       version: { type: "boolean", short: "v", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -470,7 +473,36 @@ async function main() {
     term.stopKeys();
     term.showCursor();
   }
+
+  // Publish is opt-in and happens on the site. The CLI only opens the submit
+  // page, whose data rides in the URL fragment. It sends nothing itself.
+  const submitUrl = shareUrlFor(stats);
+  const askPub = shouldAskPublish({
+    stdinTTY: !!process.stdin.isTTY,
+    stdoutTTY: outTTY,
+    ci: !!env.CI,
+    json: values.json,
+    dumb: env.TERM === "dumb",
+    demo: values.demo || stats.demo,
+    noPublish: values["no-publish"] || values["no-open"],
+    hasUrl: !!submitUrl && stats.agents.length > 0,
+  });
+  let publish = false;
+  if (askPub) {
+    try {
+      publish = await promptPublish(term);
+    } finally {
+      term.stopKeys();
+    }
+    out(
+      publish
+        ? "  " + dim("opening ") + blue("devwrap.heedeo.com/submit") + dim(". nothing is sent until you press publish there.")
+        : "  " + dim("not published. the get your link button in your wrapped does it later."),
+    );
+    out();
+  }
   if (willOpen) openFile(outFile);
+  if (publish) openFile(submitUrl);
 }
 
 // Put the terminal back on every exit path.

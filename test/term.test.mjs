@@ -11,7 +11,7 @@ const term = await loadSrc("src/term.ts");
 const { ownerFromRemote, pickSuggestion, looksLikeOrg, nameKey, quickRepoDirs, suggestGitHubUser } = await loadSrc("src/remote.ts");
 const { renderHtml, shareUrlFor } = await loadSrc("src/html.ts");
 const { demoStats } = await loadSrc("src/demo.ts");
-const { typingState, applyKey, parseKeys, pasteText, renderPrompt, bigDigits, colorLevel, makePaint, strip, visibleLength, clip } = term;
+const { typingState, applyKey, parseKeys, pasteText, renderPrompt, bigDigits, colorLevel, makePaint, strip, visibleLength, clip, shouldAskPublish, publishKey } = term;
 
 // ---------- username input ----------
 
@@ -333,4 +333,44 @@ test("without a tty: no prompt, no escape codes, no wait on stdin", { skip: !fs.
   assert.match(r.stdout, /tier {2}cracked/);
   assert.match(r.stdout, /wrote your wrapped/);
   assert.ok(fs.existsSync(out));
+});
+
+// ---------- the publish question ----------
+
+test("publish question: asked only at a real terminal, for real data, once nothing turns it off", () => {
+  const yes = { stdinTTY: true, stdoutTTY: true, ci: false, json: false, dumb: false, demo: false, noPublish: false, hasUrl: true };
+  assert.equal(shouldAskPublish(yes), true);
+  for (const [k, v] of [["stdinTTY", false], ["stdoutTTY", false], ["ci", true], ["json", true], ["dumb", true], ["demo", true], ["noPublish", true], ["hasUrl", false]])
+    assert.equal(shouldAskPublish({ ...yes, [k]: v }), false, k);
+});
+
+test("publish question: y is yes; n, enter, esc and ctrl+d are no; other keys wait", () => {
+  const ans = (s) => parseKeys(s).keys.map(publishKey);
+  assert.deepEqual(ans("yY"), [true, true]);
+  assert.deepEqual(ans("nN\r\x04"), [false, false, false, false]);
+  assert.deepEqual(ans("\x1b "), [false, null], "esc is no, space waits");
+  assert.deepEqual(ans("x\x1b[A\t"), [null, null, null]);
+  assert.deepEqual(ans("\x1b[200~y\x1b[201~"), [null], "a paste is not an answer");
+});
+
+test("without a tty: real data, no publish question, nothing opens the submit page", { skip: !fs.existsSync(cli) || process.platform === "win32" }, () => {
+  const home = tempHome("basic");
+  const bin = path.join(home, "bin");
+  const log = path.join(home, "open.log");
+  fs.mkdirSync(bin);
+  for (const name of ["open", "xdg-open"]) {
+    fs.writeFileSync(path.join(bin, name), `#!/bin/sh\nprintf '%s\\n' "$@" >> "${log}"\n`, { mode: 0o755 });
+  }
+  const out = path.join(home, "r.html");
+  const r = spawnSync(process.execPath, [cli, "--no-github", "--out", out], {
+    encoding: "utf8",
+    timeout: 30_000,
+    input: "y\n", // must be ignored: no question without a tty
+    env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH, GITHUB_TOKEN: "", GH_TOKEN: "", HOME: home, USERPROFILE: home, CI: "", NO_MOTION: "1" },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(fs.readFileSync(out, "utf8"), /devwrap\.heedeo\.com\/submit#/, "real data has a submit url, so only the tty gate stops the question");
+  assert.ok(!r.stdout.includes("publish your card"), "no question without a tty");
+  const opened = fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "";
+  assert.ok(!opened.includes("/submit"), "the submit page never opens without a yes");
 });

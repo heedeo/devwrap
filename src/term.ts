@@ -610,6 +610,67 @@ export function promptGitHub(term: Term, suggestion: { user: string; source: str
   });
 }
 
+// ---------- the publish question ----------
+
+/** What decides the publish question. Every field must allow it. */
+export interface PublishGate {
+  stdinTTY: boolean;
+  stdoutTTY: boolean;
+  ci: boolean;
+  json: boolean;
+  dumb: boolean;
+  demo: boolean;
+  /** --no-publish or --no-open: the user wants no browser opened. */
+  noPublish: boolean;
+  /** A submit URL exists: real data that fits the share payload. */
+  hasUrl: boolean;
+}
+
+/** Ask "publish your card?" only to a person at a real terminal, for real data. */
+export function shouldAskPublish(g: PublishGate): boolean {
+  return g.stdinTTY && g.stdoutTTY && !g.ci && !g.json && !g.dumb && !g.demo && !g.noPublish && g.hasUrl;
+}
+
+/** y means yes. n, enter, esc and ctrl+d mean no. Other keys do nothing. */
+export function publishKey(k: Key): boolean | null {
+  if (k.name === "char" && k.text) {
+    const c = k.text.toLowerCase();
+    return c === "y" ? true : c === "n" ? false : null;
+  }
+  if (k.name === "enter" || k.name === "esc" || k.name === "ctrl-d") return false;
+  return null;
+}
+
+export const PUBLISH_QUESTION = "publish your card to devwrap.heedeo.com?";
+export const PUBLISH_HINT = "you pick a handle, only counts are sent.";
+
+/**
+ * Ask once, default no. The CLI sends nothing: on yes it opens the submit
+ * page, where the user picks a handle and presses publish. No answer in
+ * `timeoutMs` counts as no.
+ */
+export function promptPublish(term: Term, timeoutMs = 60_000): Promise<boolean> {
+  const p = term.paint;
+  term.write("  " + p.bold(PUBLISH_QUESTION) + "\n");
+  term.write("  " + p.dim(PUBLISH_HINT) + " " + p.bold("(y/N)") + " ");
+  term.showCursor();
+  return new Promise((resolve) => {
+    const done = (yes: boolean) => {
+      clearTimeout(timer);
+      term.setHandler(null);
+      term.stopKeys();
+      term.write((yes ? p.fg(LIME)("y") : p.dim("n")) + "\n");
+      resolve(yes);
+    };
+    const timer = setTimeout(() => done(false), timeoutMs);
+    term.setHandler((k) => {
+      const r = publishKey(k);
+      if (r !== null) done(r);
+    });
+    term.startKeys();
+  });
+}
+
 // ---------- live steps ----------
 
 const SCAN = "░▒▓█▓▒░";
