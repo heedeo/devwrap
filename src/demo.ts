@@ -34,6 +34,20 @@ export function demoStats(year = new Date().getFullYear()): Stats {
       opencode: m >= 8 ? Math.round(10 + r() * 40) : 0,
     },
   }));
+  // Per-day counts: Claude Code every active day, Codex on some days from May.
+  const perDay: Stats["perDay"] = [
+    { a: "claude", d: [] },
+    { a: "codex", d: [] },
+  ];
+  const today = Date.now();
+  daily.forEach((p, d) => {
+    // No counts for days that have not happened yet: the site refuses them.
+    if (!p || new Date(year, 0, 1 + d).getTime() > today) return;
+    const cx = d >= 121 && d % 3 === 0 ? Math.round(p * 0.3) : 0;
+    const cl = p - cx;
+    perDay[0].d.push([d, Math.max(1, Math.ceil(cl / 8)), cl, cl * 9_000, Math.min(720, cl * 6)]);
+    if (cx) perDay[1].d.push([d, Math.max(1, Math.ceil(cx / 8)), cx, cx * 14_000, Math.min(480, cx * 6)]);
+  });
   return {
     version: 1,
     year,
@@ -89,6 +103,7 @@ export function demoStats(year = new Date().getFullYear()): Stats {
     heatmap,
     hours,
     daily,
+    perDay,
     streak: { days: 41, from: `${year}-09-30`, to: `${year}-11-09` },
     busiestDay: { date: `${year}-11-${thanksgiving(year)}`, prompts: 214, holiday: "thanksgiving" },
     busiestMonth: { month: 11, prompts: 1630 },

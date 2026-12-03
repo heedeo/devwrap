@@ -99,6 +99,11 @@ export interface Stats {
   hours: number[];
   /** 365/366 entries, prompts per day of the year, Jan 1 first. */
   daily: number[];
+  /**
+   * Per-day counts per agent, for the share payload and the duel. Counts only.
+   * Each row: [day of year (0 = Jan 1), sessions, prompts, fresh tokens, active minutes].
+   */
+  perDay: { a: AgentId; d: [number, number, number, number, number][] }[];
 
   streak: { days: number; from: string; to: string } | null;
   /** `holiday` is a lowercase name, e.g. "christmas", or null on other days. */

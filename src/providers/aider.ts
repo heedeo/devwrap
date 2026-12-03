@@ -7,6 +7,7 @@ import {
   addUsage,
   emptyResult,
   exists,
+  inc,
   inYear,
   lines,
   localDate,
@@ -114,7 +115,7 @@ export async function readAider(ctx: Ctx, dirs: Iterable<string>): Promise<Provi
         const t = parseTokenLine(line);
         if (!t) continue;
         // "sent" counts every prompt token, including cache hits and writes.
-        addUsage(models, t.cost > 0 ? model + REPORTED : model, {
+        const fresh = addUsage(models, t.cost > 0 ? model + REPORTED : model, {
           input: Math.max(0, t.sent - t.cacheHit - t.cacheWrite),
           output: t.received,
           cacheRead: t.cacheHit,
@@ -123,6 +124,7 @@ export async function readAider(ctx: Ctx, dirs: Iterable<string>): Promise<Provi
           reportedCost: t.cost,
         });
         tokenDays.add(localDate(sessionTs));
+        inc(r.dayTokens, localDate(sessionTs), fresh);
       }
     }
   }

@@ -68,6 +68,8 @@ export interface ProviderResult {
   tips: string[];
   /** Images the user pasted into prompts, where the format shows them. */
   images: number;
+  /** Fresh tokens (input + output, no cache) per local day. For the per-day share counts. */
+  dayTokens: Map<string, number>;
 }
 
 export function emptyResult(id: AgentId, name: string): ProviderResult {
@@ -87,6 +89,7 @@ export function emptyResult(id: AgentId, name: string): ProviderResult {
     gaps: [],
     tips: [],
     images: 0,
+    dayTokens: new Map(),
   };
 }
 
@@ -267,7 +270,8 @@ export function emptyUsage(): ModelUsage {
   return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, messages: 0, reportedCost: 0 };
 }
 
-export function addUsage(m: Map<string, ModelUsage>, model: string, u: Partial<ModelUsage>) {
+/** Adds usage to a model. Returns the fresh tokens added (input + output). */
+export function addUsage(m: Map<string, ModelUsage>, model: string, u: Partial<ModelUsage>): number {
   let cur = m.get(model);
   if (!cur) m.set(model, (cur = emptyUsage()));
   cur.input += u.input ?? 0;
@@ -276,6 +280,7 @@ export function addUsage(m: Map<string, ModelUsage>, model: string, u: Partial<M
   cur.cacheWrite += u.cacheWrite ?? 0;
   cur.messages += u.messages ?? 0;
   cur.reportedCost += u.reportedCost ?? 0;
+  return (u.input ?? 0) + (u.output ?? 0);
 }
 
 export function sumTokens(m: Map<string, ModelUsage>): TokenCounts {

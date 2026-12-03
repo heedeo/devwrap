@@ -115,7 +115,7 @@ export async function readClineFamily(ctx: Ctx, flavor: ClineFlavor): Promise<Pr
           };
           if (!u.input && !u.output && !u.cacheRead && !u.cacheWrite) continue;
           const cost = num(info.cost);
-          addUsage(models, cost > 0 ? model + REPORTED : model, { ...u, messages: 1, reportedCost: cost });
+          inc(r.dayTokens, day, addUsage(models, cost > 0 ? model + REPORTED : model, { ...u, messages: 1, reportedCost: cost }));
           tokenDays.add(day);
           continue;
         }

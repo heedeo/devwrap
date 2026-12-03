@@ -54,9 +54,13 @@ test("no private text reaches the payload or the URL", () => {
 test("the payload has exactly the allowlisted keys", () => {
   const p = buildSharePayload(demoStats(2026));
   assert.deepEqual(Object.keys(p).sort(), [
-    "agents", "archetype", "bot", "demo", "git", "nightOwl", "rage", "score", "shipped", "split",
+    "agents", "archetype", "bot", "days", "demo", "git", "longestSession", "nightOwl", "rage", "score", "shipped", "split",
     "streak", "topModels", "totals", "v", "year",
   ]);
+  assert.equal(p.v, 2);
+  assert.deepEqual(Object.keys(p.days[0]).sort(), ["a", "d"]);
+  assert.ok(p.days[0].d.every((r) => r.length === 5 && r.every((n) => Number.isInteger(n) && n >= 0)), "day rows are 5 counts");
+  assert.deepEqual(Object.keys(p.longestSession), ["minutes"]);
   assert.deepEqual(Object.keys(p.score).sort(), ["parts", "tier", "total"]);
   assert.deepEqual(Object.keys(p.score.parts[0]).sort(), ["id", "max", "points"]);
   assert.deepEqual(Object.keys(p.totals).sort(), ["activeDays", "costUSD", "hours", "prompts"]);

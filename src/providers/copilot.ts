@@ -180,7 +180,7 @@ export async function readCopilot(ctx: Ctx): Promise<ProviderResult | null> {
             const u = mm?.usage ?? {};
             const cacheRead = num(u.cacheReadTokens);
             const input = num(u.inputTokens);
-            addUsage(models, name, {
+            const fresh = addUsage(models, name, {
               // Assumed to include cache reads, like the OpenAI usage format.
               input: Math.max(0, input - cacheRead),
               output: num(u.outputTokens),
@@ -189,6 +189,7 @@ export async function readCopilot(ctx: Ctx): Promise<ProviderResult | null> {
               messages: num(mm?.requests?.count) || 1,
             });
             tokenDays.add(localDate(ts));
+            inc(r.dayTokens, localDate(ts), fresh);
             r.days.add(localDate(ts));
           }
         }

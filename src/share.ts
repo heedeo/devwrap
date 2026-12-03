@@ -6,16 +6,19 @@
 // Worker can all use it.
 import type { AgentId, Stats } from "./types.js";
 import { computeScore } from "./score.js";
+import type { AgentDays } from "./metrics.js";
 
 type Score = Stats["score"];
 export type Tier = Score["tier"];
 export type PartId = Score["parts"][number]["id"];
 
-export const SHARE_VERSION = 1;
+/** 2 adds per-day counts. The site still reads 1 (older CLIs), but a v1 card never ranks. */
+export const SHARE_VERSION = 2;
+export const SHARE_VERSIONS: readonly number[] = [1, 2];
 export const SITE_ORIGIN = "https://devwrap.heedeo.com";
 
 export interface SharePayload {
-  v: typeof SHARE_VERSION;
+  v: 1 | 2;
   /** True for `npx devwrap --demo`. The site keeps demo cards off the board. */
   demo: boolean;
   year: number;
@@ -33,6 +36,14 @@ export interface SharePayload {
   nightOwl: { pct: number };
   /** Up to 3 model names, for example "claude-opus-5-5". */
   topModels: string[];
+  /**
+   * v2. Per-day counts per agent: [day of year, sessions, prompts, fresh
+   * tokens, active minutes]. The server recomputes every board value from
+   * these rows and never shows them. Counts only.
+   */
+  days?: AgentDays[];
+  /** v2. The longest single session, in minutes. */
+  longestSession?: { minutes: number } | null;
 }
 
 // Closed sets. The site accepts only these strings. test/share.test.mjs checks
@@ -109,6 +120,11 @@ export function buildSharePayload(stats: Stats): SharePayload {
       .map((m) => String(m.name))
       .filter((n) => MODEL_NAME.test(n))
       .slice(0, 3),
+    days: (s.perDay ?? [])
+      .filter((a) => AGENT_IDS.includes(a.a))
+      .slice(0, AGENT_IDS.length)
+      .map((a) => ({ a: a.a, d: a.d.map((r) => [int(r[0]), int(r[1]), int(r[2]), int(r[3]), int(r[4])] as [number, number, number, number, number]) })),
+    longestSession: s.longestSession ? { minutes: int(s.longestSession.minutes) } : null,
   };
 }
 

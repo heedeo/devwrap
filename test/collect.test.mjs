@@ -159,3 +159,19 @@ test("no retention tip when cleanupPeriodDays is 0", async () => {
   const s = await collect({ year: 2026, home });
   assert.ok(!s.tips.some((t) => t.includes("cleanupPeriodDays")));
 });
+
+test("per-day counts add up to the card totals, so an honest card is never suspect", async () => {
+  const { bounded } = await (await import("./helpers.mjs")).loadSrc("src/metrics.ts");
+  const m = bounded(2026, basic.perDay);
+  assert.ok(basic.perDay.length > 0);
+  assert.equal(m.prompts, basic.totals.prompts, "sum of per-day prompts");
+  assert.equal(m.activeDays, basic.totals.activeDays, "days with any data");
+  assert.equal(m.longestStreak, basic.streak ? basic.streak.days : 0, "streak from days with prompts");
+  assert.equal(m.tokens, basic.totals.tokensNoCache, "fresh tokens per day add up");
+  for (const a of basic.perDay)
+    for (const r of a.d) {
+      assert.equal(r.length, 5);
+      assert.ok(r.every((n) => Number.isInteger(n) && n >= 0));
+      assert.ok(r[4] <= 1440, "minutes fit in a day");
+    }
+});

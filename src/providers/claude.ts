@@ -153,7 +153,7 @@ export async function readClaude(ctx: Ctx): Promise<ProviderResult | null> {
 
   const models = new Map<string, ModelUsage>();
   for (const u of usage.values()) {
-    addUsage(models, u.model, { ...u, messages: 1, reportedCost: 0 });
+    inc(r.dayTokens, u.day, addUsage(models, u.model, { ...u, messages: 1, reportedCost: 0 }));
     tokenDays.add(u.day);
   }
   for (const d of promptDays) r.days.add(d);

@@ -129,9 +129,10 @@ export async function readOpencode(ctx: Ctx): Promise<ProviderResult | null> {
           if (!u.input && !u.output && !u.cacheRead && !u.cacheWrite) continue;
           const model = typeof m.model === "string" && m.model ? m.model : "unknown";
           const cost = num(m.cost);
-          addUsage(models, cost > 0 ? model + REPORTED : model, { ...u, messages: 1, reportedCost: cost });
+          const fresh = addUsage(models, cost > 0 ? model + REPORTED : model, { ...u, messages: 1, reportedCost: cost });
           const day = localDate(ts);
           tokenDays.add(day);
+          inc(r.dayTokens, day, fresh);
           r.days.add(day);
         }
       }

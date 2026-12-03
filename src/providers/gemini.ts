@@ -72,13 +72,14 @@ export async function readGemini(ctx: Ctx): Promise<ProviderResult | null> {
     if (t && typeof t === "object") {
       const cached = num(t.cached);
       // Gemini input includes cached tokens. Thoughts bill at the output rate.
-      addUsage(models, typeof m.model === "string" && m.model ? m.model : "unknown", {
+      const fresh = addUsage(models, typeof m.model === "string" && m.model ? m.model : "unknown", {
         input: Math.max(0, num(t.input) - cached),
         output: num(t.output) + num(t.thoughts),
         cacheRead: cached,
         messages: 1,
       });
       tokenDays.add(day);
+      inc(r.dayTokens, day, fresh);
       r.days.add(day);
     }
     if (Array.isArray(m.toolCalls))

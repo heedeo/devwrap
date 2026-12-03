@@ -130,7 +130,7 @@ export async function readCodex(ctx: Ctx): Promise<ProviderResult | null> {
         if (!inYear(ts, ctx.year)) continue;
         // OpenAI input_tokens includes cached and cache-write tokens.
         // output_tokens already includes reasoning_output_tokens.
-        addUsage(models, model, {
+        const fresh = addUsage(models, model, {
           input: Math.max(0, d.input - d.cached - d.cacheWrite),
           output: d.output,
           cacheRead: d.cached,
@@ -138,6 +138,7 @@ export async function readCodex(ctx: Ctx): Promise<ProviderResult | null> {
           messages: 1,
         });
         tokenDays.add(localDate(ts));
+        inc(r.dayTokens, localDate(ts), fresh);
         continue;
       }
       // Pasted images: input_image blocks in a user message. Subagent files get

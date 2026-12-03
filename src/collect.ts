@@ -165,15 +165,54 @@ function agentStats(r: ProviderResult): AgentStats & { cacheSavedUSD: number } {
   };
 }
 
-/** Sum the gaps of 30 minutes or less between prompts, plus 2 minutes per prompt. */
-export function activeHours(sortedTs: number[]): number {
+/** Active time in ms: the gaps of 30 minutes or less between prompts, plus 2 minutes per prompt. */
+function activeMs(sortedTs: number[]): number {
   let ms = 0;
   for (let i = 1; i < sortedTs.length; i++) {
     const gap = sortedTs[i] - sortedTs[i - 1];
     if (gap <= SESSION_GAP) ms += gap;
   }
-  ms += sortedTs.length * 2 * 60_000;
-  return Math.round(ms / 3_600_000);
+  return ms + sortedTs.length * 2 * 60_000;
+}
+
+/** Sum the gaps of 30 minutes or less between prompts, plus 2 minutes per prompt. */
+export function activeHours(sortedTs: number[]): number {
+  return Math.round(activeMs(sortedTs) / 3_600_000);
+}
+
+/**
+ * Per-day counts per agent: [day of year, sessions, prompts, fresh tokens,
+ * active minutes]. A day is in the list when the agent has any data on it,
+ * the same rule as activeDays. Counts only, never text.
+ */
+export function perDayCounts(results: ProviderResult[], year: number): Stats["perDay"] {
+  const start = new Date(year, 0, 1).getTime();
+  const doy = (date: string) => {
+    const [y, m, d] = date.split("-").map(Number);
+    return y === year ? Math.round((new Date(y, m - 1, d).getTime() - start) / 864e5) : -1;
+  };
+  return results
+    .map((r) => {
+      const byDay = new Map<string, Prompt[]>();
+      for (const p of r.prompts) {
+        const k = localDate(p.ts);
+        let g = byDay.get(k);
+        if (!g) byDay.set(k, (g = []));
+        g.push(p);
+      }
+      const all = new Set<string>([...r.days, ...byDay.keys(), ...r.dayTokens.keys()]);
+      const d: [number, number, number, number, number][] = [];
+      for (const day of all) {
+        const i = doy(day);
+        if (i < 0) continue;
+        const ps = byDay.get(day) ?? [];
+        const ts = ps.map((p) => p.ts).sort((a, b) => a - b);
+        d.push([i, new Set(ps.map((p) => p.session)).size, ps.length, Math.round(r.dayTokens.get(day) ?? 0), Math.min(1440, Math.round(activeMs(ts) / 60_000))]);
+      }
+      d.sort((x, y) => x[0] - y[0]);
+      return { a: r.id, d };
+    })
+    .filter((x) => x.d.length > 0);
 }
 
 export function longestSession(prompts: Prompt[]): Stats["longestSession"] {
@@ -546,6 +585,7 @@ async function collectInner(opts: CollectOptions): Promise<Stats> {
     heatmap,
     hours,
     daily,
+    perDay: perDayCounts(results, year),
     streak,
     busiestDay: busiest ? { date: busiest[0], prompts: busiest[1], holiday: holidayName(busiest[0]) } : null,
     busiestMonth: n ? { month: bestMonth + 1, prompts: monthTotals[bestMonth] } : null,
