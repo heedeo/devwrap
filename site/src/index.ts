@@ -7,12 +7,13 @@ import { heedeoOn, type Env } from "./env";
 import { allow, b64url, checkChallenge, ipKey, makeChallenge, newToken, same, sha256 } from "./guard";
 import { HANDLE } from "./handle";
 import { checkSignup } from "./heedeo";
-import { FAVICON, ORIGIN } from "./html";
+import { FAVICON, ORIGIN, serverErrorPage } from "./html";
 import { homeCard, profileCard } from "./og";
 import { homePage } from "./pages/home";
 import { githubRoute, githubOgRoute } from "./pages/github";
 import { notFoundPage, profilePage } from "./pages/profile";
 import { submitPage } from "./pages/submit";
+import { loadStars } from "./stars";
 import { parseShareRequest } from "./validate";
 
 const MAX_BODY = 16 * 1024;
@@ -151,6 +152,9 @@ export default {
         if (path === "/favicon.svg" || path === "/favicon.ico") return asset(FAVICON, "image/svg+xml", 86400);
         if (path === "/robots.txt") return new Response("User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /submit\n", { headers: { "content-type": "text/plain" } });
 
+        // Every HTML page shows the star count in the navbar.
+        if (!path.startsWith("/og/") && path !== "/github") await loadStars(req, env, ctx).catch(() => {});
+
         if (path === "/") {
           const q = url.searchParams.get("board") as Board;
           const which: Board = BOARDS.some((b) => b.id === q) ? q : "score";
@@ -194,7 +198,7 @@ export default {
     } catch (e) {
       console.error("error", path, e instanceof Error ? e.stack : String(e));
       if (path.startsWith("/api/")) return json(500, { error: "server_error", message: "something broke. try again." });
-      return new Response("something broke. try again.", { status: 500, headers: { "content-type": "text/plain" } });
+      return html(serverErrorPage(n), n, 500);
     }
   },
 } satisfies ExportedHandler<Env>;

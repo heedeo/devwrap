@@ -138,7 +138,7 @@ ${card}
 export function notFoundPage(nonce: string, what = "no card here."): string {
   return page(
     { title: "not found · devwrapped", description: "this page does not exist.", path: "/404", noindex: true },
-    `<main class="wrap" style="padding:96px 0 0"><div class="k">404</div><h1 class="h1" style="margin-top:10px">${esc(what)}</h1><p class="lede" style="margin-top:16px">make your own card: run <b>npx devwrapped</b>.</p><p style="margin-top:28px"><a class="btn" href="/">back to the leaderboard</a></p></main>`,
+    `<main class="wrap" style="padding-top:96px"><div class="k">404</div><h1 class="h1" style="margin-top:10px">${esc(what)}</h1><p class="lede" style="margin-top:16px">make your own card: run <b>npx devwrapped</b>.</p><p style="margin-top:28px"><a class="btn" href="/">back to the leaderboard</a></p></main>`,
     { nonce },
   );
 }

@@ -44,16 +44,52 @@ button{cursor:pointer;background:none;border:0}
 .blue{background-color:var(--blue);background-image:var(--grain);background-size:180px 180px;color:#fff}
 .mk{display:block;height:1em;width:auto}
 
-/* header */
-.hd{border-bottom:1px solid var(--line)}
-.top{display:flex;align-items:center;justify-content:space-between;height:72px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-size:17px}
-.brand .mk{color:var(--blue);height:17px}
-.brand b{font-weight:500;letter-spacing:-.045em;font-size:19px}
-.brand span{color:var(--mute);font-weight:500}
-.nav{display:flex;gap:24px;font-size:14px;font-weight:520}
-.nav a{text-decoration:none;color:var(--mute)}
-.nav a:hover{color:var(--ink)}
+/* navbar */
+html{scroll-padding-top:84px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+.hd{position:sticky;top:0;z-index:50;background:rgba(251,251,248,.74);-webkit-backdrop-filter:saturate(1.5) blur(14px);backdrop-filter:saturate(1.5) blur(14px);
+  border-bottom:1px solid transparent;transition:transform .6s cubic-bezier(.22,.61,.36,1),border-color .3s ease,background-color .3s ease}
+.hd.sc{border-bottom-color:rgba(6,8,26,.09)}
+.hd.off{transform:translateY(-101%)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:20px;height:64px}
+.brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;font-size:17px;justify-self:start}
+.brand .mk{color:var(--blue);height:16px}
+.brand b{font-weight:560;letter-spacing:-.04em;font-size:18px}
+.seg{display:flex;border:1px solid #c9cad6;background:rgba(255,255,255,.55)}
+.seg a{position:relative;padding:7px 15px;font-size:13.5px;font-weight:520;color:var(--mute);text-decoration:none;white-space:nowrap;transition:color .2s,background-color .2s}
+.seg a + a{border-left:1px solid #c9cad6}
+.seg a:hover{color:var(--ink);background:rgba(255,255,255,.9)}
+.seg a[aria-current]{color:var(--ink);background:var(--paper)}
+.seg a[aria-current]::after{content:"";position:absolute;left:-1px;right:-1px;bottom:-1px;height:2px;background:var(--blue)}
+.act{display:flex;align-items:center;gap:8px;justify-self:end}
+.stars{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px;border:1px solid #c9cad6;background:rgba(255,255,255,.55);font-size:13.5px;font-weight:540;text-decoration:none;white-space:nowrap;transition:border-color .2s,background-color .2s}
+.stars:hover{border-color:var(--ink);background:var(--paper)}
+.stars svg{width:14px;height:14px;color:var(--blue);flex:none}
+.stars b{font-weight:620;padding-left:9px;margin-left:2px;border-left:1px solid #c9cad6;align-self:stretch;display:flex;align-items:center;font-variant-numeric:tabular-nums}
+.ncta{display:inline-flex;align-items:center;gap:10px;height:34px;padding:0 12px 0 14px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-size:13.5px;font-weight:560;white-space:nowrap;transition:background-color .2s,border-color .2s}
+.ncta:hover{background:var(--blue);border-color:var(--blue)}
+.ncta .lbl{display:grid}
+.ncta .lbl > span{grid-area:1/1;transition:opacity .2s}
+.ncta .lbl .y,.ncta.ok .lbl .n{opacity:0}
+.ncta.ok .lbl .y{opacity:1}
+.ncta svg{width:14px;height:14px;flex:none}
+.ncta .ck,.ncta.ok .cp{display:none}
+.ncta.ok .ck{display:block}
+.mb{display:none;width:34px;height:34px;border:1px solid #c9cad6;background:rgba(255,255,255,.55);align-items:center;justify-content:center}
+.mb svg{width:18px;height:18px}
+.mb path{transition:transform .35s cubic-bezier(.22,.61,.36,1);transform-origin:10px 10px}
+.hd.menu .mb .l1{transform:rotate(45deg) translateY(3px)}
+.hd.menu .mb .l2{transform:rotate(-45deg) translateY(-3px)}
+.mnav{display:none;border-top:1px solid var(--line);padding:8px 0 16px}
+.mnav a{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:20px;font-weight:560;letter-spacing:-.025em;text-decoration:none}
+.mnav a[aria-current]{color:var(--blue)}
+.mnav a small{font-size:14px;font-weight:500;color:var(--mute);letter-spacing:0;display:inline-flex;align-items:center;gap:6px}
+.mnav a small svg{width:13px;height:13px;color:var(--blue)}
+.hd.menu .mnav{display:block;animation:drop .35s cubic-bezier(.22,.61,.36,1)}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (min-width:861px){.hd.menu .mnav{display:none}}
+@media (prefers-reduced-motion:reduce){.hd,.mb path,.ncta .lbl > span{transition:none}.hd.menu .mnav{animation:none}}
 
 /* type */
 .k{font-size:15px;font-weight:520;color:var(--mute)}
@@ -85,11 +121,19 @@ label.lb{display:block;font-size:14px;font-weight:560;margin-bottom:8px}
 .foot .links a{text-decoration:none}
 .foot .links a:hover{text-decoration:underline;text-underline-offset:.2em}
 
+@media (max-width:1040px){
+  .top{grid-template-columns:auto minmax(0,1fr) auto}
+  .seg{justify-self:center}
+  .stars .w{display:none}
+}
+@media (max-width:860px){
+  .top{grid-template-columns:minmax(0,1fr) auto}
+  .seg,.stars{display:none}
+  .mb{display:inline-flex}
+}
 @media (max-width:760px){
   .wrap{padding:0 16px}
-  .top{height:60px}
-  .nav{gap:16px}
-  .nav .wide{display:none}
+  .top{height:58px;gap:12px}
   .h1{font-size:42px}
   .h2{font-size:28px}
   .lede{font-size:17px}
@@ -142,19 +186,80 @@ ${opts.head ?? ""}
 <style>${CSS}${opts.css ?? ""}</style>
 </head>
 <body>
-${header()}
+${header(meta.path)}
 ${body}
 ${footer()}
+<script nonce="${opts.nonce}">${NAV_JS}</script>
 </body>
 </html>`;
 }
 
-function header(): string {
-  return `<header class="hd"><div class="wrap top">
-  <a class="brand" href="/" aria-label="devwrapped by heedeo, home">${MARK}<b>heedeo</b><span>devwrapped</span></a>
-  <nav class="nav"><a href="/#board">leaderboard</a><a class="wide" href="/#github">github</a><a href="${REPO_URL}">source</a></nav>
-</div></header>`;
+// The star count is site-wide, so one module value serves every request.
+// src/stars.ts sets it before a page renders.
+let STARS: number | null = null;
+export function setStars(n: number | null): void {
+  STARS = n;
 }
+
+const STAR_SVG =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.4 9.8 6.1 14.7 6.4 10.9 9.5 12.1 14.3 8 11.6 3.9 14.3 5.1 9.5 1.3 6.4 6.2 6.1Z"/></svg>';
+const COPY_SVG =
+  '<svg class="cp" viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="miter"><path d="M5.5 5.5h8v8h-8z"/><path d="M10.5 3V2.5h-8v8H3"/></g></svg>';
+const CHECK_SVG =
+  '<svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5 6 12l7.5-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>';
+const MENU_SVG =
+  '<svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path class="l1" d="M3.5 7h13"/><path class="l2" d="M3.5 13h13"/></g></svg>';
+
+type NavKey = "board" | "github" | "";
+function navKey(path: string): NavKey {
+  if (path === "/" || path.startsWith("/?") || path.startsWith("/u/")) return "board";
+  if (path.startsWith("/github")) return "github";
+  return "";
+}
+
+const LINKS: [NavKey | "how", string, string][] = [
+  ["board", "/#board", "leaderboard"],
+  ["github", "/#github", "github wrapped"],
+  ["how", "/#how", "how it works"],
+];
+
+function header(path: string): string {
+  const on = navKey(path);
+  const cur = (k: string) => (k === on ? ' aria-current="page"' : "");
+  const count = STARS == null ? "" : compact(STARS);
+  const starLabel = `star heedeo/devwrapped on github${count ? `, ${count} stars` : ""}`;
+  return `<header class="hd" id="hd"><div class="wrap">
+<div class="top">
+  <a class="brand" href="/" aria-label="devwrapped, home">${MARK}<b>devwrapped</b></a>
+  <nav class="seg" aria-label="site">${LINKS.map(([k, h, t]) => `<a href="${h}"${cur(k)}>${t}</a>`).join("")}</nav>
+  <div class="act">
+    <a class="stars" href="${REPO_URL}" aria-label="${esc(starLabel)}">${STAR_SVG}<span class="w">star</span>${count ? `<b>${esc(count)}</b>` : ""}</a>
+    <button class="ncta" type="button" data-copy="npx devwrapped" aria-label="copy the command npx devwrapped"><span class="lbl"><span class="n">npx devwrapped</span><span class="y" aria-hidden="true">copied</span></span>${COPY_SVG}${CHECK_SVG}</button>
+    <button class="mb" type="button" aria-expanded="false" aria-controls="mnav" aria-label="menu">${MENU_SVG}</button>
+  </div>
+</div>
+<nav class="mnav" id="mnav" aria-label="site menu">${LINKS.map(([k, h, t]) => `<a href="${h}"${cur(k)}>${t}</a>`).join("")}<a href="${REPO_URL}">source<small>${STAR_SVG}${count ? esc(count) + " stars" : "github"}</small></a></nav>
+</div><span class="sr" id="nlive" aria-live="polite"></span></header>`;
+}
+
+// Navbar behaviour: hide on scroll down, show on scroll up, copy, mobile menu.
+const NAV_JS = `(function(){var h=document.getElementById("hd");if(!h)return;var mb=h.querySelector(".mb"),live=document.getElementById("nlive");
+var y0=Math.max(0,scrollY),acc=0,busy=false;
+function menu(o){h.classList.toggle("menu",o);mb.setAttribute("aria-expanded",o?"true":"false");if(o)h.classList.remove("off")}
+function step(){busy=false;var y=Math.max(0,scrollY),d=y-y0;y0=y;h.classList.toggle("sc",y>4);
+if(h.classList.contains("menu")||h.querySelector(":focus-visible")||y<96){h.classList.remove("off");acc=0;return}
+if(d===0)return;if((d>0)!==(acc>0))acc=0;acc+=d;
+if(acc>28)h.classList.add("off");else if(acc<-14)h.classList.remove("off")}
+addEventListener("scroll",function(){if(!busy){busy=true;requestAnimationFrame(step)}},{passive:true});step();
+mb.addEventListener("click",function(){menu(!h.classList.contains("menu"))});
+h.querySelectorAll(".mnav a").forEach(function(a){a.addEventListener("click",function(){menu(false)})});
+addEventListener("keydown",function(e){if(e.key==="Escape"&&h.classList.contains("menu")){menu(false);mb.focus()}});
+h.addEventListener("focusin",function(){h.classList.remove("off")});
+var b=h.querySelector(".ncta"),t;
+function ok(){b.classList.add("ok");live.textContent="copied";clearTimeout(t);t=setTimeout(function(){b.classList.remove("ok");live.textContent=""},1500)}
+function fb(){var a=document.createElement("textarea");a.value=b.getAttribute("data-copy");a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;opacity:0";document.body.appendChild(a);a.select();try{if(document.execCommand("copy"))ok()}catch(_){}a.remove()}
+b.addEventListener("click",function(){var v=b.getAttribute("data-copy");if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(v).then(ok,fb)}else fb()});
+})();`;
 
 function footer(): string {
   return `<footer class="ft"><div class="wrap foot">
@@ -170,6 +275,15 @@ function footer(): string {
     </div>
   </div>
 </div></footer>`;
+}
+
+/** The 500 page. It needs no database, so it works when D1 fails. */
+export function serverErrorPage(nonce: string): string {
+  return page(
+    { title: "something broke · devwrapped", description: "something broke. try again.", path: "/500", noindex: true },
+    `<main class="wrap" style="padding-top:96px"><div class="k">500</div><h1 class="h1" style="margin-top:10px">something broke. try again.</h1><p class="lede" style="margin-top:16px">if it keeps breaking, run <b>npx devwrapped</b>. it works without this site.</p><p style="margin-top:28px"><a class="btn" href="/">back to the leaderboard</a></p></main>`,
+    { nonce },
+  );
 }
 
 export const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 532 478"><g fill="#2a3fff" stroke="#2a3fff" stroke-width="22" stroke-linejoin="round"><path d="M33 11H344L492 141V282L367 212V124H33Z"/><path d="M33 11H344L492 141V282L367 212V124H33Z" transform="rotate(180 252 225)"/></g></svg>`;

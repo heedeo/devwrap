@@ -13,6 +13,8 @@ export interface Env {
   IP_SALT?: string;
   /** Read-only GitHub token for /github/:user. */
   GITHUB_TOKEN?: string;
+  /** Override for a local GitHub API stub (navbar stars). Not set in production. */
+  GITHUB_API_URL?: string;
 }
 
 export const heedeoOn = (env: Env) => !!(env.HEEDEO_PUBLIC_KEY && env.HEEDEO_SECRET_KEY);

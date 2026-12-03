@@ -260,7 +260,7 @@ if(navigator.clipboard){navigator.clipboard.writeText(b.getAttribute("data-copy"
 function errorPage(user: string, n: string, message: string): string {
   return page(
     { title: "github wrapped · devwrapped", description: message, path: `/github/${encodeURIComponent(user)}`, noindex: true },
-    `<main class="wrap" style="padding:96px 0 0"><div class="k">github.com/${esc(user)}</div>
+    `<main class="wrap" style="padding-top:96px"><div class="k">github.com/${esc(user)}</div>
 <h1 class="h1" style="margin-top:10px">${esc(message)}</h1>
 <p class="lede" style="margin-top:16px">or run <b>npx devwrapped</b>. it reads your agent history and your git log on your machine.</p>
 <p style="margin-top:28px"><a class="btn" href="/#github">try another username</a></p></main>`,

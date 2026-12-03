@@ -22,15 +22,26 @@ const CSS = `
 .r .art{width:100%;max-width:300px;align-self:flex-end;opacity:.95}
 .r .art svg{width:100%;height:auto;display:block}
 
-.gh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-top:0;background:var(--paper)}
+.gh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;border:1px solid var(--line);border-top:0;background:var(--paper)}
 .gh > div{padding:28px 48px}
 .gh > div + div{border-left:1px solid var(--line)}
 .gh .t{font-size:17px;font-weight:600;letter-spacing:-.02em}
-.gh .s{font-size:14px;color:var(--mute);margin-top:4px}
-.gh form{margin-top:14px;max-width:420px}
-.steps{list-style:none;counter-reset:s;margin-top:12px;display:grid;gap:8px;font-size:15px}
-.steps li{counter-increment:s;display:flex;gap:12px}
-.steps li::before{content:counter(s);font-family:"Geist Pixel",sans-serif;color:var(--blue);width:14px;flex:none}
+.gh .s{font-size:14px;color:var(--mute);margin-top:4px;max-width:400px}
+.gh form{max-width:440px}
+
+.how{margin-top:96px}
+.how .h2{margin-top:6px}
+.how ol{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:28px;border:1px solid var(--line);background:var(--paper)}
+.how li{padding:28px 32px 32px}
+.how li + li{border-left:1px solid var(--line)}
+.how .ic{display:flex;justify-content:space-between;align-items:flex-start}
+.how svg{width:44px;height:44px;color:var(--blue);display:block}
+.how .n{font-size:15px;color:var(--b3)}
+.how h3{font-size:20px;font-weight:600;letter-spacing:-.025em;margin-top:28px}
+.how p{font-size:15px;color:var(--mute);margin-top:6px}
+.how li{transition:opacity .7s ease,transform .7s cubic-bezier(.22,.61,.36,1)}
+.js .how li.wait{opacity:0;transform:translateY(12px)}
+@media (prefers-reduced-motion:reduce){.how li{transition:none}.js .how li.wait{opacity:1;transform:none}}
 
 .board{margin-top:96px}
 .bh{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
@@ -68,7 +79,14 @@ th.sc{text-align:right}
   .cmd button{min-width:76px;padding:0 14px}
   .gh{grid-template-columns:minmax(0,1fr)}
   .gh > div{padding:24px 20px}
-  .gh > div + div{border-left:0;border-top:1px solid var(--line)}
+  .gh > div + div{border-left:0;border-top:0;padding-top:0}
+  .how{margin-top:64px}
+  .how ol{grid-template-columns:minmax(0,1fr)}
+  .how li{padding:22px 20px 24px;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:18px}
+  .how li + li{border-left:0;border-top:1px solid var(--line)}
+  .how .ic{grid-row:span 2;flex-direction:column;gap:10px}
+  .how svg{width:40px;height:40px}
+  .how h3{margin-top:0;font-size:18px}
   .board{margin-top:64px}
   .tabs{width:100%;overflow-x:auto}
   .tabs a{flex:1;text-align:center;padding:10px 10px;font-size:13px}
@@ -81,6 +99,16 @@ th.sc{text-align:right}
 }
 @media (min-width:901px){td.hd small{display:none}}
 `;
+
+const ICON = (d: string) =>
+  `<svg viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" stroke-linecap="square">${d}</g></svg>`;
+
+// Custom icons: a terminal, a machine that keeps its data, a card going up.
+const STEPS: [string, string, string][] = [
+  [ICON('<path d="M5 8h34v28H5z"/><path d="M5 14h34"/><path d="M12 21l5 4.5-5 4.5"/><path d="M21 30h10"/>'), "run it", "npx devwrapped in any terminal."],
+  [ICON('<path d="M9 9h26v19H9z"/><path d="M4 34h36"/><path d="M16 18.5l4 4 8-8"/>'), "it reads locally", "agent history and git log. nothing leaves your machine."],
+  [ICON('<path d="M10 18h24v20H10z"/><path d="M16 31h12"/><path d="M22 5v18"/><path d="M16 11l6-6 6 6"/>'), "publish if you want", "counts only, never prompts. delete it any time."],
+];
 
 function metric(which: Board, r: Row): [string, string] {
   if (which === "rage") return [fmt(r.rage), "rage prompts"];
@@ -121,14 +149,17 @@ export function homePage(o: { rows: Row[]; which: Board; year: number; nonce: st
 </section>
 <section class="gh" id="github">
   <div>
-    <div class="t">put your card on the board</div>
-    <ol class="steps"><li>run npx devwrapped</li><li>press share, then publish</li><li>check what is sent, pick a handle</li></ol>
+    <div class="t">github wrapped</div>
+    <div class="s">no terminal? enter a github username. you get a recap of that public github year in a few seconds.</div>
   </div>
   <div>
-    <div class="t">no terminal?</div>
-    <div class="s">enter your github username for a recap of your public github year.</div>
-    <form action="/github" method="get"><div class="field"><span>github.com/</span><input name="u" required maxlength="39" pattern="[A-Za-z0-9\\-]{1,39}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="username" aria-label="github username"><button type="submit">go</button></div></form>
+    <form action="/github" method="get"><div class="field"><span>github.com/</span><input name="u" required maxlength="39" pattern="[A-Za-z0-9\\-]{1,39}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="username" aria-label="github username"><button type="submit">wrap it</button></div></form>
   </div>
+</section>
+<section class="how" id="how">
+  <div class="k">how it works</div>
+  <h2 class="h2">one command. three steps.</h2>
+  <ol>${STEPS.map(([icon, title, line], i) => `<li><div class="ic">${icon}<span class="n px">0${i + 1}</span></div><h3>${title}</h3><p>${line}</p></li>`).join("")}</ol>
 </section>
 <section class="board" id="board">
   <div class="bh">
@@ -143,6 +174,9 @@ export function homePage(o: { rows: Row[]; which: Board; year: number; nonce: st
 </section>
 </main>
 <script nonce="${o.nonce}">
+(function(){var ol=document.querySelector(".how ol");if(!ol||!("IntersectionObserver" in window)||ol.getBoundingClientRect().top<innerHeight)return;
+var li=ol.querySelectorAll("li");document.documentElement.classList.add("js");li.forEach(function(el,i){el.style.transitionDelay=i*120+"ms";el.classList.add("wait")});
+var io=new IntersectionObserver(function(es){if(es.some(function(e){return e.isIntersecting})){li.forEach(function(el){el.classList.remove("wait")});io.disconnect()}});io.observe(ol)})();
 document.getElementById("cp").addEventListener("click",function(e){var b=e.currentTarget;function ok(){b.textContent="copied";setTimeout(function(){b.textContent="copy"},1400)}
 if(navigator.clipboard){navigator.clipboard.writeText(b.getAttribute("data-copy")).then(ok,function(){})}});
 </script>`;
