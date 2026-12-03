@@ -1,0 +1,18 @@
+export interface Env {
+  DB: D1Database;
+  /** "1" lets demo payloads onto the board. Local testing only. */
+  ALLOW_DEMO?: string;
+  /** Heedeo publishable key (pk_...). The check runs only with both keys. */
+  HEEDEO_PUBLIC_KEY?: string;
+  /** Heedeo secret key (sk_...). A wrangler secret, never in the repo. */
+  HEEDEO_SECRET_KEY?: string;
+  /** Overrides for a local Heedeo stub. Not set in production. */
+  HEEDEO_API_URL?: string;
+  HEEDEO_SCRIPT_ORIGIN?: string;
+  /** Salt for hashing client IPs. */
+  IP_SALT?: string;
+  /** Read-only GitHub token for /github/:user. */
+  GITHUB_TOKEN?: string;
+}
+
+export const heedeoOn = (env: Env) => !!(env.HEEDEO_PUBLIC_KEY && env.HEEDEO_SECRET_KEY);

@@ -1,0 +1,194 @@
+// wrapped.heedeo.com. One Worker, server-rendered pages, D1 for the board.
+import geistWoff2 from "../../assets/Geist-Variable.woff2";
+import pixelWoff2 from "../../assets/GeistPixel-Square.woff2";
+import { artSvg } from "./art";
+import { board, BOARDS, boardYear, deleteHandle, getEntry, handleOwner, rankOf, saveEntry, type Board } from "./db";
+import { heedeoOn, type Env } from "./env";
+import { allow, b64url, checkChallenge, ipKey, makeChallenge, newToken, same, sha256 } from "./guard";
+import { HANDLE } from "./handle";
+import { checkSignup } from "./heedeo";
+import { FAVICON, ORIGIN } from "./html";
+import { homeCard, profileCard } from "./og";
+import { homePage } from "./pages/home";
+import { githubRoute, githubOgRoute } from "./pages/github";
+import { notFoundPage, profilePage } from "./pages/profile";
+import { submitPage } from "./pages/submit";
+import { parseShareRequest } from "./validate";
+
+const MAX_BODY = 16 * 1024;
+
+function nonce(): string {
+  return b64url(crypto.getRandomValues(new Uint8Array(16)));
+}
+
+function csp(n: string, extraScript = ""): string {
+  return [
+    "default-src 'self'",
+    `script-src 'nonce-${n}'${extraScript ? " " + extraScript : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    `connect-src 'self'${extraScript ? " " + extraScript + " https://app.heedeo.com" : ""}`,
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+  ].join("; ");
+}
+
+function html(body: string, n: string, status = 200, extra: Record<string, string> = {}, extraScript = ""): Response {
+  return new Response(body, {
+    status,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "content-security-policy": csp(n, extraScript),
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "cache-control": "no-store",
+      ...extra,
+    },
+  });
+}
+
+export function json(status: number, body: unknown, extra: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...extra },
+  });
+}
+
+const asset = (data: ArrayBuffer | string, type: string, maxAge = 31536000) =>
+  new Response(data, { headers: { "content-type": type, "cache-control": `public, max-age=${maxAge}, immutable`, "access-control-allow-origin": "*" } });
+
+async function cachedPng(req: Request, ctx: ExecutionContext, maxAge: number, make: () => Promise<Uint8Array | null>): Promise<Response> {
+  const cache = caches.default;
+  const key = new Request(new URL(req.url).toString(), { method: "GET" });
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const bytes = await make();
+  if (!bytes) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
+  const res = new Response(bytes, { headers: { "content-type": "image/png", "cache-control": `public, max-age=${maxAge}` } });
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
+async function publish(req: Request, env: Env): Promise<Response> {
+  if (!(req.headers.get("content-type") ?? "").includes("application/json")) return json(415, { error: "bad_request", message: "send json." });
+  const ip = await ipKey(req, env);
+  if (!(await allow(env, "pub10m:" + ip, 600, 8)) || !(await allow(env, "pubday:" + ip, 86400, 40)))
+    return json(429, { error: "rate_limited", message: "too many tries. wait a few minutes." });
+
+  const text = await req.text();
+  if (text.length > MAX_BODY) return json(413, { error: "too_large", message: "that is too much data." });
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return json(400, { error: "bad_request", message: "send json." });
+  }
+  const parsed = parseShareRequest(body, new Date().getUTCFullYear());
+  if (!parsed.ok) return json(400, { error: "invalid", message: parsed.error });
+  const r = parsed.value;
+  if (r.payload.demo && env.ALLOW_DEMO !== "1")
+    return json(400, { error: "demo", message: "demo cards stay off the board. run npx devwrapped without --demo." });
+
+  const owner = await handleOwner(env, r.handle);
+  if (owner) {
+    // Republish: only the holder of the delete token may replace the card.
+    if (!r.deleteToken || !same(await sha256(r.deleteToken), owner.token_hash))
+      return json(409, { error: "taken", message: "that handle is taken. pick another." });
+    await saveEntry(env, r.payload, r.handle, r.x, null);
+    return json(200, { url: `${ORIGIN}/u/${r.handle}`, handle: r.handle, deleteToken: r.deleteToken });
+  }
+
+  // A new handle is a sign-up: run the Heedeo check.
+  const secret = env.HEEDEO_SECRET_KEY ?? "";
+  const passed = heedeoOn(env) && r.challenge ? await checkChallenge(secret, r.challenge, r.handle, ip) : false;
+  if (!passed) {
+    const check = await checkSignup(env, req, r.handle, r.heedeoToken);
+    if (check === "block") return json(403, { error: "refused", message: "we could not publish this card." });
+    if (check === "challenge") return json(202, { error: "challenge", challenge: await makeChallenge(secret, r.handle, ip), message: "press publish again to confirm." });
+  }
+
+  const token = newToken();
+  try {
+    await saveEntry(env, r.payload, r.handle, r.x, await sha256(token));
+  } catch (e) {
+    if (String(e).includes("UNIQUE")) return json(409, { error: "taken", message: "that handle is taken. pick another." });
+    throw e;
+  }
+  return json(200, { url: `${ORIGIN}/u/${r.handle}`, handle: r.handle, deleteToken: token });
+}
+
+async function unpublish(req: Request, env: Env, handle: string): Promise<Response> {
+  const ip = await ipKey(req, env);
+  if (!(await allow(env, "pub10m:" + ip, 600, 8))) return json(429, { error: "rate_limited", message: "too many tries. wait a few minutes." });
+  const auth = req.headers.get("authorization") ?? "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!HANDLE.test(handle) || !token) return json(400, { error: "bad_request", message: "send the handle and the delete token." });
+  const owner = await handleOwner(env, handle);
+  if (!owner) return json(404, { error: "not_found", message: "no card with that handle." });
+  if (!same(await sha256(token), owner.token_hash)) return json(403, { error: "forbidden", message: "that token does not match." });
+  await deleteHandle(env, handle);
+  return json(200, { deleted: true, handle });
+}
+
+export default {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(req.url);
+    const path = url.pathname;
+    const m = req.method;
+    const n = nonce();
+    try {
+      if (m === "GET" || m === "HEAD") {
+        if (path === "/fonts/geist.woff2") return asset(geistWoff2, "font/woff2");
+        if (path === "/fonts/geist-pixel.woff2") return asset(pixelWoff2, "font/woff2");
+        if (path === "/favicon.svg" || path === "/favicon.ico") return asset(FAVICON, "image/svg+xml", 86400);
+        if (path === "/robots.txt") return new Response("User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /submit\n", { headers: { "content-type": "text/plain" } });
+
+        if (path === "/") {
+          const q = url.searchParams.get("board") as Board;
+          const which: Board = BOARDS.some((b) => b.id === q) ? q : "score";
+          const year = await boardYear(env);
+          const rows = await board(env, which, year);
+          return html(homePage({ rows, which, year, nonce: n, topArt: artSvg(rows[0]?.archetype_id ?? "night-shift") }), n);
+        }
+        if (path === "/submit") {
+          const origin = env.HEEDEO_SCRIPT_ORIGIN || "https://heedeo.dev";
+          const script = heedeoOn(env) ? `${origin}/i.js?key=${encodeURIComponent(env.HEEDEO_PUBLIC_KEY!)}` : null;
+          return html(submitPage({ nonce: n, heedeoScript: script }), n, 200, { "referrer-policy": "no-referrer" }, script ? origin : "");
+        }
+        const u = path.match(/^\/u\/([a-z0-9_-]{2,24})\/?$/);
+        if (u) {
+          const y = Number(url.searchParams.get("year")) || undefined;
+          const e = await getEntry(env, u[1], y);
+          if (!e) return html(notFoundPage(n), n, 404);
+          return html(profilePage({ e, rank: await rankOf(env, e), nonce: n }), n, 200, { "cache-control": "public, max-age=60" });
+        }
+        if (path === "/og/home.png") return cachedPng(req, ctx, 86400, homeCard);
+        const og = path.match(/^\/og\/([a-z0-9_-]{2,24})\.png$/);
+        if (og)
+          return cachedPng(req, ctx, url.searchParams.has("v") ? 31536000 : 300, async () => {
+            const e = await getEntry(env, og[1]);
+            return e ? profileCard(e.handle, e.payload) : null;
+          });
+        if (path === "/github") {
+          const user = (url.searchParams.get("u") ?? "").trim().replace(/^@/, "");
+          return Response.redirect(new URL(/^[A-Za-z0-9-]{1,39}$/.test(user) ? `/github/${user}` : "/#github", url).toString(), 302);
+        }
+        const gh = path.match(/^\/github\/([A-Za-z0-9-]{1,39})\/?$/);
+        if (gh) return githubRoute(req, env, gh[1], n, html);
+        const gho = path.match(/^\/og\/github\/([A-Za-z0-9-]{1,39})\.png$/);
+        if (gho) return githubOgRoute(req, env, ctx, gho[1], cachedPng);
+        return html(notFoundPage(n, "this page does not exist."), n, 404);
+      }
+      if (path === "/api/share" && m === "POST") return await publish(req, env);
+      const del = path.match(/^\/api\/share\/([^/]+)$/);
+      if (del && m === "DELETE") return await unpublish(req, env, decodeURIComponent(del[1]));
+      return json(405, { error: "method_not_allowed" }, { allow: "GET, POST, DELETE" });
+    } catch (e) {
+      console.error("error", path, e instanceof Error ? e.stack : String(e));
+      if (path.startsWith("/api/")) return json(500, { error: "server_error", message: "something broke. try again." });
+      return new Response("something broke. try again.", { status: 500, headers: { "content-type": "text/plain" } });
+    }
+  },
+} satisfies ExportedHandler<Env>;

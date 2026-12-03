@@ -1,0 +1,56 @@
+// wrapped.heedeo.com: the devwrapped leaderboard, share pages and OG cards.
+//
+// DEPLOY IS OWNER-APPROVED. Nobody runs `wrangler deploy`, `wrangler d1 create`,
+// a `--remote` command or a DNS change without the owner's approval.
+// Local work needs none of them:
+//   npm run migrate:local && npm run dev
+//
+// Owner deploy steps, in order, from site/, logged in to the Kelpi.ai account:
+//   1. npm ci
+//   2. npx wrangler d1 create devwrapped-leaderboard
+//      Paste the printed database_id into d1_databases below.
+//   3. npx wrangler d1 migrations apply devwrapped-leaderboard --remote
+//   4. npx wrangler deploy
+//      This creates the wrapped.heedeo.com custom domain (DNS record) and the zone route.
+//   5. npx wrangler secret put IP_SALT            (any long random string)
+//      Optional: HEEDEO_PUBLIC_KEY and HEEDEO_SECRET_KEY turn the Heedeo check on.
+//      Optional: GITHUB_TOKEN for /github/:user.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "devwrapped-site",
+  // The Cloudflare account that holds the heedeo.com zone ("Kelpi.ai").
+  // Pinned so a deploy cannot go to another account.
+  "account_id": "447cb9f1eba1c810c6dab8438a15759d",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "routes": [
+    // Owner-approved deploy only. The custom domain makes the DNS record on deploy.
+    { "pattern": "wrapped.heedeo.com", "custom_domain": true },
+    // heedeo.com has a catch-all "*/*" zone route to heedeo-edge, and a zone route
+    // wins over a custom domain. So this host needs a zone route of its own too.
+    { "pattern": "wrapped.heedeo.com/*", "zone_name": "heedeo.com" }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "devwrapped-leaderboard",
+      // Placeholder. The owner pastes the id that `wrangler d1 create` prints.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Fonts are imported as bytes: TTF for the OG renderer, WOFF2 for the pages.
+  "rules": [{ "type": "Data", "globs": ["**/*.ttf", "**/*.woff2"], "fallthrough": true }],
+  "vars": {
+    // "1" lets demo payloads (npx devwrapped --demo) onto the board. Off in production.
+    "ALLOW_DEMO": "0"
+  },
+  "observability": { "enabled": true }
+  // Secrets, set with `wrangler secret put` by the owner, never in this file:
+  //   HEEDEO_PUBLIC_KEY   pk_... (optional; with HEEDEO_SECRET_KEY turns the Heedeo check on)
+  //   HEEDEO_SECRET_KEY   sk_... (optional)
+  //   IP_SALT             random string for hashing client IPs
+  //   GITHUB_TOKEN        read-only token for /github/:user
+}
