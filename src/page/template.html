@@ -2194,7 +2194,8 @@ sndBtn.addEventListener("click", function (e) {
 function sndArm(e) {
   if (!SND.want || (e.target && e.target.closest && e.target.closest("#snd"))) return;
   if (!SND.ctx && !sndInit()) return;
-  if (SND.ctx.state !== "running" && !paused()) sndSync();
+  /* the loop has not started yet, or the browser suspended the context: start or resume it */
+  if (!paused() && (!SND.timer || SND.ctx.state !== "running")) sndSync();
 }
 ["pointerup", "touchend", "click", "keydown"].forEach(function (ev) { document.addEventListener(ev, sndArm, true); });
 
@@ -2410,7 +2411,7 @@ if (/debug/.test(location.hash)) window.__recap = {
   freeze: function (t) { FREEZE = t == null ? null : t; },
   sound: function () {
     var st = null; try { st = localStorage.getItem(SKEY); } catch (e) {}
-    return { want: SND.want, state: SND.ctx ? SND.ctx.state : "none", nodes: SND.nodes, whooshes: SND.fx_, rises: SND.rises, chimes: SND.chimes, stored: st };
+    return { want: SND.want, state: SND.ctx ? SND.ctx.state : "none", nodes: SND.nodes, steps: SND.step, whooshes: SND.fx_, rises: SND.rises, chimes: SND.chimes, stored: st };
   }
 };
 
