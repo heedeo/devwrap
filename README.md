@@ -16,6 +16,8 @@ it reads your claude code, codex, cursor, opencode, gemini cli, copilot, cline, 
 - **are you the human or the bot?** a bot-likeness score, the way heedeo scores sign-ups
 - your archetype, and share cards for x, instagram and linkedin
 
+at the end it asks if you want a link to your card. your github username is your name on devwrap: `devwrap.heedeo.com/u/<your github username>`. it asks for an x username too. press enter to skip it. only counts are sent, never prompts.
+
 ## privacy
 
 this is a security company's tool, so the rules are strict.

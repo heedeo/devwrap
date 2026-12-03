@@ -17,7 +17,7 @@ const bandOf = (s) => (s >= 85 ? BOT_BANDS[0] : s >= 70 ? BOT_BANDS[1] : s >= 50
 // [handle, archetype, agents, models, prompts, hours, days, streak, rage, bot, commits]
 const CARDS = [
   ["ada-ships", "marathoner", ["claude", "cursor"], ["claude-opus-5-5", "gpt-5.5"], 10247, 994, 290, 41, 120, 18, 1800],
-  ["linus_t", "marathoner", ["claude"], ["claude-opus-5-5"], 8120, 760, 310, 88, 40, 12, 2400],
+  ["linus-t", "marathoner", ["claude"], ["claude-opus-5-5"], 8120, 760, 310, 88, 40, 12, 2400],
   ["grace-h", "marathoner", ["claude", "codex"], ["claude-opus-5-5", "gpt-5.5-codex"], 6400, 540, 270, 63, 210, 25, 1100],
   ["kenji", "marathoner", ["cursor"], ["claude-sonnet-5"], 3900, 410, 240, 30, 15, 20, 700],
   ["margo", "marathoner", ["claude", "cursor"], ["claude-opus-5-5"], 5100, 480, 260, 52, 90, 30, 950],

@@ -3,6 +3,9 @@
 // Publishes synthetic cards (demo stats through buildSharePayload, re-scored
 // with computeScore so sums and tiers are valid), then sends bad payloads that
 // must be rejected. Local only: it refuses a non-local base.
+// New handles must be github usernames that exist. Run the worker with
+// GITHUB_API_URL pointed at a local stub that answers 404 for "ghost-*" and
+// 200 for any other /users/<name>, or real GitHub decides.
 import assert from "node:assert/strict";
 import { loadSrc } from "../../test/helpers.mjs";
 
@@ -39,10 +42,10 @@ function synthetic(i, o) {
 const PROFILES = [
   { handle: "nightowl", prompts: 9922, hours: 1312, days: 248, streak: 41, rage: 742, bot: 22, agents: 4, commits: 2104 },
   { handle: "steady-sam", prompts: 4100, hours: 610, days: 300, streak: 120, rage: 80, bot: 12, agents: 2, commits: 900 },
-  { handle: "rage_queen", prompts: 2600, hours: 300, days: 120, streak: 9, rage: 1900, bot: 40, agents: 1, commits: 310 },
+  { handle: "rage-queen", prompts: 2600, hours: 300, days: 120, streak: 9, rage: 1900, bot: 40, agents: 1, commits: 310 },
   { handle: "tourist", prompts: 140, hours: 12, days: 9, streak: 2, rage: 3, bot: 30, agents: 1, commits: 4 },
   { handle: "cyborg-9", prompts: 30000, hours: 2900, days: 350, streak: 200, rage: 50, bot: 78, agents: 4, commits: 6000 },
-  { handle: "mid_dev", prompts: 900, hours: 70, days: 60, streak: 6, rage: 40, bot: 35, agents: 2, commits: 160 },
+  { handle: "mid-dev", prompts: 900, hours: 70, days: 60, streak: 6, rage: 40, bot: 35, agents: 2, commits: 160 },
 ];
 
 // wrangler dev passes cf-connecting-ip through, so each request can look like
@@ -102,10 +105,12 @@ p = clone(); p.topModels = ["claude <b>"];
 await reject("bad model name", { payload: p, handle: "bad-model" });
 p = clone(); p.agents.push({ id: "claude", prompts: 1 });
 await reject("repeated agent", { payload: p, handle: "bad-agent" });
-await reject("handle too short", { payload: clone(), handle: "a" });
-await reject("handle upper case", { payload: clone(), handle: "BadHandle" });
+await reject("handle starts with a hyphen", { payload: clone(), handle: "-ab" });
+await reject("underscore in a new handle", { payload: clone(), handle: "bad_handle" });
+await reject("double hyphen", { payload: clone(), handle: "bad--handle" });
+await reject("not a github user", { payload: clone(), handle: "ghost-nobody" });
 await reject("handle with space", { payload: clone(), handle: "bad handle" });
-await reject("handle too long", { payload: clone(), handle: "a".repeat(25) });
+await reject("handle too long", { payload: clone(), handle: "a".repeat(40) });
 await reject("reserved handle", { payload: clone(), handle: "admin" });
 await reject("slur handle", { payload: clone(), handle: "x-" + Buffer.from("ZmFnZ290", "base64").toString() + "-1" });
 await reject("not json", "{nope", 400);
@@ -120,17 +125,17 @@ console.log("republish with token: 200");
 
 // Delete: wrong token, then the right one.
 const del = (h, t) => fetch(`${base}/api/share/${h}`, { method: "DELETE", headers: { "cf-connecting-ip": nextIp(), ...(t ? { authorization: "Bearer " + t } : {}) } }).then((x) => x.status);
-assert.equal((await fetch(base + "/og/mid_dev.png")).status, 200, "og image before delete");
-assert.equal(await del("mid_dev", "y".repeat(32)), 403);
-assert.equal(await del("mid_dev", tokens.mid_dev), 200);
-assert.equal(await del("mid_dev", tokens.mid_dev), 404);
-assert.equal((await fetch(base + "/u/mid_dev")).status, 404);
-assert.equal((await fetch(base + "/og/mid_dev.png")).status, 404, "og image is gone after delete");
+assert.equal((await fetch(base + "/og/mid-dev.png")).status, 200, "og image before delete");
+assert.equal(await del("mid-dev", "y".repeat(32)), 403);
+assert.equal(await del("mid-dev", tokens["mid-dev"]), 200);
+assert.equal(await del("mid-dev", tokens["mid-dev"]), 404);
+assert.equal((await fetch(base + "/u/mid-dev")).status, 404);
+assert.equal((await fetch(base + "/og/mid-dev.png")).status, 404, "og image is gone after delete");
 console.log("delete: wrong token 403, right token 200, again 404, og image 404");
 
 // Rate limit: 8 publish calls per 10 minutes per IP, the 9th is refused.
 const codes = [];
-for (let i = 0; i < 9; i++) codes.push((await post({ payload: clone(), handle: "a" }, { "cf-connecting-ip": "10.8.8.8" })).status);
+for (let i = 0; i < 9; i++) codes.push((await post({ payload: clone(), handle: "bad_rate" }, { "cf-connecting-ip": "10.8.8.8" })).status);
 assert.equal(codes[8], 429, "9th call from one IP is rate limited: " + codes.join(","));
 console.log("rate limit: calls 1-8 from one IP", codes.slice(0, 8).join(","), "then", codes[8]);
 
