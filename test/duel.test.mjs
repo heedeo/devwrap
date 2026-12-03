@@ -135,6 +135,11 @@ test("publishCard: the challenge is answered once, the ref and token are sent", 
     assert.equal(again.ok, true);
     assert.equal(seen[2].deleteToken, "tok_0123456789abcdef");
     assert.equal(seen[2].ref, undefined, "no self ref");
+    // A republish sends x: null. The key must be absent, so the server keeps the stored x.
+    await N.publishCard({ payload, handle: "ash", token: "tok_0123456789abcdef", x: null }, srv.origin, async () => {});
+    assert.equal("x" in seen[3], false, "no x key on a republish");
+    await N.publishCard({ payload, handle: "ash", token: "tok_0123456789abcdef", x: "ash_x" }, srv.origin, async () => {});
+    assert.equal(seen[4].x, "ash_x");
     const taken = await N.publishCard({ payload, handle: "taken" }, srv.origin, async () => {});
     assert.deepEqual(taken, { ok: false, error: "taken", message: "that handle is taken. pick another." });
     const down = await N.publishCard({ payload, handle: "ash" }, "http://127.0.0.1:9", async () => {});
