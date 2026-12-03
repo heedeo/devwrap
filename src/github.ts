@@ -104,25 +104,34 @@ async function requestFull(ctx: Ctx, path: string, what: string, body?: unknown)
   if (ctx.token) headers.authorization = `bearer ${ctx.token}`;
   if (body !== undefined) headers["content-type"] = "application/json";
   const fn = ctx.fetch; // called unbound: a bound global fetch throws in Workers
-  let res: Response;
+  // A plain timer, not AbortSignal.timeout: that timer is unref'd, so a hung request
+  // could let Node exit before the timeout fires. This one keeps the process alive.
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(new DOMException("timeout", "TimeoutError")), ctx.timeoutMs);
   try {
-    res = await fn(API + path, {
-      method: body === undefined ? "GET" : "POST",
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(ctx.timeoutMs),
-    });
-  } catch (e: any) {
-    if (e?.name === "TimeoutError" || e?.name === "AbortError") {
-      throw new GitHubError("timeout", `api.github.com did not answer in ${Math.round(ctx.timeoutMs / 1000)} s.`);
+    let res: Response;
+    try {
+      res = await fn(API + path, {
+        method: body === undefined ? "GET" : "POST",
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: ac.signal,
+      });
+    } catch (e: any) {
+      if (e?.name === "TimeoutError" || e?.name === "AbortError" || ac.signal.aborted) {
+        throw new GitHubError("timeout", `api.github.com did not answer in ${Math.round(ctx.timeoutMs / 1000)} s.`);
+      }
+      throw new GitHubError("network", "could not reach api.github.com. check your connection.");
     }
-    throw new GitHubError("network", "could not reach api.github.com. check your connection.");
-  }
-  if (!res.ok) throw errorFor(ctx, res, what);
-  try {
-    return { json: await res.json(), headers: res.headers };
-  } catch {
-    throw new GitHubError("http", `api.github.com sent a reply that is not json for ${what}.`, res.status);
+    if (!res.ok) throw errorFor(ctx, res, what);
+    try {
+      return { json: await res.json(), headers: res.headers };
+    } catch {
+      if (ac.signal.aborted) throw new GitHubError("timeout", `api.github.com did not answer in ${Math.round(ctx.timeoutMs / 1000)} s.`);
+      throw new GitHubError("http", `api.github.com sent a reply that is not json for ${what}.`, res.status);
+    }
+  } finally {
+    clearTimeout(timer);
   }
 }
 

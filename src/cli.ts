@@ -315,6 +315,10 @@ async function reveal(s: Stats, outPath: string, willOpen: boolean) {
   }
   out();
   for (const t of s.tips.slice(0, 1)) out("  " + dim("tip: " + t));
+  // node:sqlite arrived in Node 22.5. Older Node runs everything else, so say what was skipped.
+  const [maj, min] = process.versions.node.split(".").map(Number);
+  if (!s.demo && (maj < 22 || (maj === 22 && min < 5)))
+    out("  " + dim(`node ${process.versions.node}: cursor and opencode need node 22.5 or newer, so they were skipped.`));
   if (s.tips.length) out();
   await arrow(willOpen ? "opening your wrapped" : "wrote your wrapped");
   out("  " + blue(shown));

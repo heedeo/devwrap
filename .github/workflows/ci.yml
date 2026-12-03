@@ -22,3 +22,29 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: node dist/cli.mjs --demo --no-open --out demo.html
+  # The published file must run on older Node too. Build once on Node 22, then run the
+  # bundle on every OS with Node 18 and 20: a demo run and a real scan of an empty home.
+  old-node:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [18, 20]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node dist/cli.mjs --demo --no-open --no-github --out demo.html
+      - run: node dist/cli.mjs --no-open --no-github --out real.html
+        env:
+          HOME: ${{ runner.temp }}
+          USERPROFILE: ${{ runner.temp }}

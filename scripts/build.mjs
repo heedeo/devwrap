@@ -2,9 +2,10 @@
 // The story page template is inlined as a string, with Geist fonts as base64,
 // so the generated recap page never touches the network.
 import { build } from "esbuild";
+import { fileURLToPath } from "node:url";
 import { readFileSync, chmodSync } from "node:fs";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const b64 = (p) => readFileSync(root + p).toString("base64");
 const pkg = JSON.parse(readFileSync(root + "package.json", "utf8"));
 

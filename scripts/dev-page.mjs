@@ -2,6 +2,7 @@
 //   node scripts/dev-page.mjs              uses demoStats()
 //   node scripts/dev-page.mjs stats.json   uses that file
 // Writes dev/preview.html (gitignored).
+import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -16,7 +17,7 @@ registerHooks({
 const { demoStats } = await import("../src/demo.ts");
 const { buildSharePayload, shareUrl } = await import("../src/share.ts");
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const b64 = (p) => readFileSync(root + p).toString("base64");
 
 const arg = process.argv[2];
