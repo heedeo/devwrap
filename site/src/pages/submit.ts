@@ -34,7 +34,7 @@ form .grp + .grp{margin-top:18px}
 .sub.ok{grid-template-columns:minmax(0,1fr)}
 .sub.ok .l{display:none}
 .sub.ok .r{border-left:0;padding:44px}
-.live{margin-top:18px;display:block;border:1px solid var(--ink);background:var(--soft);padding:18px 20px;font-size:30px;font-weight:620;letter-spacing:-.03em;line-height:1.15;text-decoration:none;overflow-wrap:anywhere}
+.live{margin-top:18px;display:block;border:1px solid var(--ink);background:var(--soft);padding:18px 20px;font-size:30px;font-weight:620;letter-spacing:-.03em;line-height:1.15;text-decoration:none;overflow-wrap:break-word}
 .live:hover{background:#e3e7ff}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .tokb{margin-top:36px;border-top:1px solid var(--line);padding-top:22px;max-width:640px}
@@ -171,7 +171,7 @@ function copy(v,btn,msg,okText){var l=btn.textContent;function ok(){btn.textCont
   function fb(){var a=document.createElement("textarea");a.value=v;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;opacity:0";document.body.appendChild(a);a.select();var k=false;try{k=document.execCommand("copy")}catch(_){}a.remove();if(k)ok();else msg.textContent="could not copy. select it by hand."}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(ok,fb);else fb()}
 function done(j){$("f").hidden=true;$("done").hidden=false;$("view").classList.add("ok");window.scrollTo(0,0);
-  var path="/u/"+encodeURIComponent(j.handle);$("see").href=path;$("live").href=path;$("live").textContent=String(j.url).split("://").pop();$("tok").textContent=j.deleteToken;
+  var path="/u/"+encodeURIComponent(j.handle);$("see").href=path;$("live").href=path;var lt=String(j.url).split("://").pop(),cut=lt.indexOf("/u/"),lv=$("live");lv.textContent="";if(cut>0){lv.appendChild(document.createTextNode(lt.slice(0,cut)));lv.appendChild(document.createElement("wbr"));lv.appendChild(document.createTextNode(lt.slice(cut)));}else lv.textContent=lt;$("tok").textContent=j.deleteToken;
   $("cpl").onclick=function(){copy(j.url,$("cpl"),$("lmsg"),"link copied. paste it anywhere.")};
   $("cpt").onclick=function(){copy(j.deleteToken,$("cpt"),$("dmsg"),"token copied. keep it somewhere safe.")};
   var txt="my "+P.year+" devwrap: score "+P.score.total+", "+P.score.tier+", "+P.archetype.name.toLowerCase()+". watch my year, then make yours: npx devwrap";
