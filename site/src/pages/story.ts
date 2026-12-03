@@ -60,7 +60,7 @@ function prepare(t: string): string | null {
     .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n?/, "")
     .replace("url(data:font/woff2;base64,__GEIST_WOFF2__)", "url(/fonts/geist.woff2)")
     .replace("url(data:font/woff2;base64,__GEIST_PIXEL_WOFF2__)", "url(/fonts/geist-pixel.woff2)")
-    .replace('<link rel="icon" href="data:,">', '<link rel="icon" href="/favicon.svg" type="image/svg+xml">')
+    .replace('<link rel="icon" href="data:,">', '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">')
     .replace("</head>", `<style>${BAR_CSS}</style>\n__DW_CSS__\n</head>`)
     .replace("<body>", "<body>\n__DW_BAR__")
     .replace('<div class="dlg" id="dlg"', '__DW_AFTER__\n<div class="dlg" id="dlg"');

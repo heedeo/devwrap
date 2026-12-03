@@ -239,6 +239,7 @@ ${meta.noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta name="twitter:image:alt" content="${esc(alt)}">
 <meta name="theme-color" content="#fbfbf8">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 ${(meta.ld ?? []).map((d) => `<script type="application/ld+json" nonce="${opts.nonce}">${JSON.stringify(d).replace(/</g, "\\u003c")}</script>`).join("\n")}
 ${opts.head ?? ""}

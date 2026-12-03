@@ -46,7 +46,7 @@
   ],
   // Fonts are imported as bytes: TTF for the OG renderer, WOFF2 for the pages.
   "rules": [
-    { "type": "Data", "globs": ["**/*.ttf", "**/*.woff2"], "fallthrough": true },
+    { "type": "Data", "globs": ["**/*.ttf", "**/*.woff2", "**/*.png"], "fallthrough": true },
     // The CLI story template, served by /github/:user.
     { "type": "Text", "globs": ["**/template.html"], "fallthrough": true }
   ],

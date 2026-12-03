@@ -19,6 +19,7 @@ import { githubRoute, githubOgRoute } from "./pages/github";
 import { notFoundPage, profilePage, profileStoryHtml } from "./pages/profile";
 import { submitPage } from "./pages/submit";
 import { vsPage } from "./pages/vs";
+import TOUCH_ICON from "../../assets/apple-touch-icon.png";
 import { loadStars } from "./stars";
 import { parseShareRequest } from "./validate";
 import { CORS, homeMd, leaderboardJson, llmsFullTxt, llmsTxt, markdownResponse, preflight, profileMd, textResponse, wantsMarkdown, type PageLink } from "./agent";
@@ -272,6 +273,7 @@ export default {
         if (vs) return vsRoute(req, env, vs[1]);
         const since = path.match(/^\/api\/since\/([a-z0-9_-]{2,24})$/);
         if (since) return sinceRoute(req, env, since[1], url);
+        if (path === "/apple-touch-icon.png" || path === "/apple-touch-icon-precomposed.png") return asset(TOUCH_ICON, "image/png", 86400);
         if (path === "/index.md" || (path === "/" && wantsMarkdown(req))) {
           const year = await boardYear(env);
           const { rows } = await board(env, DEFAULT_BOARD, year);
