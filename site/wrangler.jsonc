@@ -45,7 +45,11 @@
     }
   ],
   // Fonts are imported as bytes: TTF for the OG renderer, WOFF2 for the pages.
-  "rules": [{ "type": "Data", "globs": ["**/*.ttf", "**/*.woff2"], "fallthrough": true }],
+  "rules": [
+    { "type": "Data", "globs": ["**/*.ttf", "**/*.woff2"], "fallthrough": true },
+    // The CLI story template, served by /github/:user.
+    { "type": "Text", "globs": ["**/template.html"], "fallthrough": true }
+  ],
   "vars": {
     // "1" lets demo payloads (npx devwrap --demo) onto the board. Off in production.
     "ALLOW_DEMO": "0"
