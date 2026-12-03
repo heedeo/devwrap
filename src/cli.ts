@@ -33,6 +33,9 @@ usage
 
   it scans your machine, asks once for your github username (enter to
   continue, esc to skip), then opens your wrapped in the browser.
+  last, it asks if you want to publish your card (default no). yes
+  opens devwrap.heedeo.com/submit, where you pick a handle. the cli
+  sends nothing itself.
 
 options
   --year <yyyy>   year to recap (default: this year, or last year in january)
