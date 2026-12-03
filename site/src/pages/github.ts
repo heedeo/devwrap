@@ -286,6 +286,6 @@ export async function githubOgRoute(req: Request, env: Env, ctx: ExecutionContex
     ctx,
     3600,
     () => githubCard({ login: g.user.login, year: g.year, headline: g.title, stats: ogStats(g) }),
-    `${g.user.login.toLowerCase()}.${g.year}.${r.fetchedAt}`,
+    `v3.${g.user.login.toLowerCase()}.${g.year}.${r.fetchedAt}`,
   );
 }

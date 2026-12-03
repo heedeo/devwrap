@@ -138,39 +138,50 @@ export interface GithubCardData {
   stats: [string, string][];
 }
 
+// The v3 story palette (src/page/template.html): warm cream, navy ink and
+// loud colors. Lime is left out: it has too little contrast on cream.
+const CREAM = "#f6f1e7";
+const NAVY = "#070a1f";
+const HOT = ["#2a3fff", "#ff4d2e", "#8b5cff"];
+
 export async function githubCard(d: GithubCardData): Promise<Uint8Array> {
+  // Null counts never reach this card: d.stats holds known counts only.
+  const stats = d.stats.slice(0, 3);
+  const longest = Math.max(0, ...stats.map(([n]) => n.length));
+  const numSize = stats.length === 1 ? 260 : longest <= 3 ? 190 : longest <= 4 ? 160 : 128;
+  const title = d.headline.endsWith(".") ? d.headline : d.headline + ".";
+  const titleSize = stats.length ? (title.length > 26 ? 60 : 76) : title.length > 26 ? 96 : 120;
   return png(
     h(
       "div",
-      { width: 1200, height: 630, fontFamily: "Geist", backgroundColor: "#fbfbf8", color: INK },
+      { width: 1200, height: 630, fontFamily: "Geist", backgroundColor: CREAM, color: NAVY, flexDirection: "column", padding: "48px 60px 44px" },
       h(
         "div",
-        { ...blue, width: 440, height: 630, flexDirection: "column", justifyContent: "space-between", padding: "40px 40px 44px", color: "#fff" },
-        h("div", { alignItems: "center", gap: 10, fontSize: 24, fontWeight: 500 }, mark("#fff", 24), h("div", { letterSpacing: "-0.045em", fontSize: 27 }, "heedeo"), h("div", { opacity: 0.75, marginLeft: 4 }, `· github ${d.year}`)),
-        // Null counts never show as 0: with no known count, the card shows art.
-        d.stats[0]
-          ? h("div", { flexDirection: "column" }, h("div", { fontFamily: "Geist Pixel", fontSize: 150, lineHeight: 0.85 }, d.stats[0][0]), h("div", { fontSize: 26, fontWeight: 500, marginTop: 18 }, d.stats[0][1]))
-          : img(artDataUri("fallback"), { width: 336, height: 252 }),
+        { justifyContent: "space-between", alignItems: "center", fontSize: 24, fontWeight: 500 },
+        h("div", { alignItems: "center", gap: 10 }, mark(BLUE, 24), h("div", { letterSpacing: "-0.045em", fontSize: 27 }, "devwrapped"), h("div", { color: "#6b6658", marginLeft: 4 }, `· github ${d.year}`)),
+        h("div", { color: "#6b6658" }, `github.com/${d.login}`),
       ),
-      h(
-        "div",
-        { flex: 1, flexDirection: "column", padding: "44px 56px 36px" },
-        h("div", { fontSize: 26, color: MUTE, fontWeight: 500 }, `github.com/${d.login}`),
-        h("div", { fontSize: 58, fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1.02, marginTop: 12 }, d.headline),
-        d.stats.length > 1 && h(
+      h("div", { fontSize: titleSize, fontWeight: 700, letterSpacing: "-0.05em", lineHeight: 0.98, marginTop: stats.length ? 34 : 120, maxWidth: 1080 }, title),
+      h("div", { flex: 1 }),
+      stats.length > 0 &&
+        h(
           "div",
-          { marginTop: 34, borderLeft: `1px solid ${LINE}`, borderTop: `1px solid ${LINE}` },
-          ...d.stats.slice(1, 4).map(([n, l]) =>
+          { gap: 56, alignItems: "flex-end" },
+          ...stats.map(([n, l], i) =>
             h(
               "div",
-              { flex: 1, flexDirection: "column", borderRight: `1px solid ${LINE}`, borderBottom: `1px solid ${LINE}`, padding: "14px 18px 16px" },
-              h("div", { fontFamily: "Geist Pixel", fontSize: 44, lineHeight: 1 }, n),
-              h("div", { fontSize: 19, color: MUTE, marginTop: 6 }, l),
+              { flexDirection: "column" },
+              h("div", { fontFamily: "Geist Pixel", fontSize: numSize, lineHeight: 0.82, color: HOT[i] }, n),
+              h("div", { fontSize: 24, fontWeight: 500, marginTop: 14, color: NAVY }, l),
             ),
           ),
         ),
-        h("div", { flex: 1 }),
-        footer(INK, MUTE),
+      h("div", { height: 40 }),
+      h(
+        "div",
+        { justifyContent: "space-between", alignItems: "center", fontSize: 26, fontWeight: 700, borderTop: `2px solid ${NAVY}`, paddingTop: 18 },
+        h("div", { letterSpacing: "-0.03em" }, SITE),
+        h("div", { fontWeight: 500, color: "#6b6658", fontSize: 22 }, "what's yours? npx devwrapped"),
       ),
     ),
   );
