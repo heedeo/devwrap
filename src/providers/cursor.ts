@@ -2,6 +2,7 @@
 // Cursor does not keep token counts on disk, so tokens and cost stay null.
 import path from "node:path";
 import {
+  checkDeadline,
   emptyResult,
   exists,
   inc,
@@ -78,7 +79,9 @@ export async function readCursor(ctx: Ctx, dbPath = cursorDbPath(ctx)): Promise<
        FROM cursorDiskKV WHERE key LIKE 'bubbleId:%' AND json_valid(${V})`,
     );
     const modelMessages = new Map<string, number>();
+    let n = 0;
     for (const row of bq.iterate() as Iterable<any>) {
+      if ((++n & 1023) === 0) checkDeadline();
       const ts = toMs(row.created);
       if (!inYear(ts, ctx.year)) continue;
       const composerId = String(row.key).split(":")[1] ?? "";

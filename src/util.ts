@@ -163,12 +163,57 @@ export function walk(dir: string, match: (name: string) => boolean, out: string[
   return out;
 }
 
-/** Stream the lines of a text file. */
+/** Thrown when collect() runs past its time limit. `code` is "COLLECT_TIMEOUT". */
+export class CollectTimeoutError extends Error {
+  readonly code = "COLLECT_TIMEOUT";
+  constructor(readonly step: string, readonly ms: number) {
+    super(`Reading local history took longer than ${Math.round(ms / 1000)} s (step: ${step}).`);
+    this.name = "CollectTimeoutError";
+  }
+}
+
+// One deadline for the running collect() call. Long loops call checkDeadline()
+// so a slow file or a slow pass cannot spin forever.
+let deadline = Infinity;
+let deadlineMs = 0;
+let step = "start";
+export function setDeadline(ms: number) {
+  deadlineMs = ms;
+  deadline = Number.isFinite(ms) && ms > 0 ? Date.now() + ms : Infinity;
+  step = "start";
+}
+export function setStep(s: string) {
+  step = s;
+}
+export function currentStep() {
+  return step;
+}
+export function checkDeadline() {
+  if (Date.now() > deadline) throw new CollectTimeoutError(step, deadlineMs);
+}
+export function isTimeout(e: unknown): e is CollectTimeoutError {
+  return e instanceof CollectTimeoutError;
+}
+
+/** Stream the lines of a text file. Reads only the bytes present at open time. */
 export async function* lines(file: string): AsyncGenerator<string> {
-  const stream = fs.createReadStream(file, { encoding: "utf8" });
-  const rl = readline.createInterface({ input: stream, crlfDelay: Infinity });
+  // A file that grows while we read it (a live session) must not keep us
+  // reading forever, so stop at the size it had when we opened it.
+  let size = 0;
   try {
-    for await (const line of rl) yield line;
+    size = fs.statSync(file).size;
+  } catch {
+    return;
+  }
+  if (size === 0) return;
+  const stream = fs.createReadStream(file, { encoding: "utf8", start: 0, end: size - 1 });
+  const rl = readline.createInterface({ input: stream, crlfDelay: Infinity });
+  let n = 0;
+  try {
+    for await (const line of rl) {
+      if ((++n & 1023) === 0) checkDeadline();
+      yield line;
+    }
   } finally {
     rl.close();
     stream.destroy();
@@ -211,6 +256,9 @@ export function countLines(s: unknown): number {
   if (s.endsWith("\n")) n--;
   return n;
 }
+
+/** Model key suffix for usage whose cost the tool reported itself. */
+export const REPORTED = "\u0000reported";
 
 export function emptyUsage(): ModelUsage {
   return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, messages: 0, reportedCost: 0 };
@@ -328,7 +376,57 @@ export async function pool<T, R>(items: T[], size: number, fn: (item: T) => Prom
 /** Strip placeholders that tools insert for pasted content and images. */
 export function cleanPromptText(s: string): string {
   return s
-    .replace(/\[(Pasted text|Image|Pasted image) #\d+[^\]]*\]/gi, " ")
+    .replace(/\[(?:Pasted text|Image|Pasted image) #\d+[^\]\n]{0,80}\]/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** Text used for word and rage analysis: cleaned and capped, so one huge paste stays cheap. */
+export const ANALYSIS_CHARS = 20_000;
+export function analysisText(s: string): string {
+  return cleanPromptText(s.length > ANALYSIS_CHARS * 2 ? s.slice(0, ANALYSIS_CHARS * 2) : s).slice(0, ANALYSIS_CHARS);
+}
+
+/** Remove trailing characters in `set` with a plain loop (no regex backtracking). */
+export function trimEndChars(s: string, set: string): string {
+  let i = s.length;
+  while (i > 0 && set.includes(s[i - 1])) i--;
+  return s.slice(0, i);
+}
+
+/** Remove leading characters in `set`. */
+export function trimStartChars(s: string, set: string): string {
+  let i = 0;
+  while (i < s.length && set.includes(s[i])) i++;
+  return s.slice(i);
+}
+
+/** Base folder that holds VS Code style app data ("Code", "Cursor", ...). */
+export function appDataBase(ctx: Ctx): string {
+  if (process.platform === "darwin") return path.join(ctx.home, "Library", "Application Support");
+  if (process.platform === "win32")
+    return !ctx.isolated && process.env.APPDATA ? process.env.APPDATA : path.join(ctx.home, "AppData", "Roaming");
+  return !ctx.isolated && process.env.XDG_CONFIG_HOME ? process.env.XDG_CONFIG_HOME : path.join(ctx.home, ".config");
+}
+
+/** `<base>/<variant>/User` folders that exist, for the given editor variants. */
+export function editorUserDirs(ctx: Ctx, variants: string[]): string[] {
+  const base = appDataBase(ctx);
+  return variants.map((v) => path.join(base, v, "User")).filter(isDir);
+}
+
+export function readJsonFile(file: string): any {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+export function listDir(dir: string): fs.Dirent[] {
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
 }

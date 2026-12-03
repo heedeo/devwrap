@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   addUsage,
+  checkDeadline,
   emptyResult,
   inc,
   inYear,
@@ -13,6 +14,7 @@ import {
   slashName,
   toMs,
   windowOf,
+  REPORTED,
   type Ctx,
   type ModelUsage,
   type ProviderResult,
@@ -29,8 +31,7 @@ export function opencodeDirs(ctx: Ctx): string[] {
 }
 
 const EDIT_TOOLS = new Set(["edit", "write", "patch", "multiedit", "apply_patch"]);
-/** Model key suffix for messages whose cost OpenCode reported itself. */
-export const REPORTED = "\u0000reported";
+export { REPORTED };
 
 export async function readOpencode(ctx: Ctx): Promise<ProviderResult | null> {
   const dbs: string[] = [];
@@ -106,6 +107,7 @@ export async function readOpencode(ctx: Ctx): Promise<ProviderResult | null> {
            FROM message WHERE json_valid(data)`,
         )
         .iterate() as Iterable<any>) {
+        if ((seenMessages.size & 1023) === 0) checkDeadline();
         const id = String(m.id);
         if (seenMessages.has(id)) continue;
         seenMessages.add(id);

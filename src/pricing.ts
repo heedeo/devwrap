@@ -33,7 +33,10 @@ const cache = new Map<string, Price | null>();
 export function lookupPrice(model: string): Price | null {
   if (cache.has(model)) return cache.get(model)!;
   const base = stripBracket(model.trim()).toLowerCase();
-  const candidates = [base, stripDate(base), stripPrefix(base), stripDate(stripPrefix(base))];
+  const plain = stripDate(stripPrefix(base));
+  // "claude-sonnet-4.5" (Copilot, Aider style) -> "claude-sonnet-4-5".
+  const dashed = plain.startsWith("claude") ? plain.replace(/(\d)\.(\d)/g, "$1-$2") : plain;
+  const candidates = [base, stripDate(base), stripPrefix(base), plain, dashed];
   let found: Price | null = null;
   for (const c of candidates) {
     const row = Object.hasOwn(table, c) ? table[c] : undefined;

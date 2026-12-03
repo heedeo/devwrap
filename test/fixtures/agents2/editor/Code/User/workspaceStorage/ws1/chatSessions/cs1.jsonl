@@ -1,0 +1,4 @@
+{"kind":0,"v":{"version":3,"sessionId":"cs1","creationDate":1775811600000,"requests":[],"responderUsername":"GitHub Copilot"}}
+{"kind":2,"k":["requests"],"v":[{"requestId":"r1","timestamp":1775811600000,"modelId":"copilot/gpt-4.1","message":{"text":"add dark mode to the settings page"},"response":[{"kind":"toolInvocationSerialized","toolId":"copilot_readFile"},{"kind":"textEditGroup","uri":{"path":"/nonexistent/copilot-proj/src/settings.css"}}]}]}
+{"kind":1,"k":["requests",0,"result"],"v":{"metadata":{"promptTokens":10,"outputTokens":5}}}
+{"kind":2,"k":["requests"],"v":[{"requestId":"r2","timestamp":1775811840000,"modelId":"copilot/gpt-4.1","message":{"text":"WHY IS THE TOGGLE STILL BROKEN!!"},"response":[]}]}

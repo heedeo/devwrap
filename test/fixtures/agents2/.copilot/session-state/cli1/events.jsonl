@@ -1,0 +1,4 @@
+{"type":"session.start","timestamp":"2026-05-02T10:00:00Z","data":{"sessionId":"cli1","selectedModel":"claude-sonnet-4.5","context":{"cwd":"/nonexistent/cli-proj"}}}
+{"type":"user.message","timestamp":"2026-05-02T10:00:01Z","data":{"content":"list the failing tests"}}
+{"type":"tool.execution_start","timestamp":"2026-05-02T10:00:02Z","data":{"toolName":"bash","arguments":{"command":"npm test"}}}
+{"type":"session.shutdown","timestamp":"2026-05-02T10:10:00Z","data":{"modelMetrics":{"claude-sonnet-4.5":{"requests":{"count":3},"usage":{"inputTokens":5000,"outputTokens":300,"cacheReadTokens":4000,"cacheWriteTokens":0}}}}}

@@ -13,12 +13,24 @@ import { readCodex } from "./providers/codex.js";
 import { readCursor } from "./providers/cursor.js";
 import { readGemini } from "./providers/gemini.js";
 import { readOpencode, REPORTED } from "./providers/opencode.js";
+import { inspectProject, shippedFrom } from "./projects.js";
+import { readAider } from "./providers/aider.js";
+import { CLINE, KILO, ROO, readClineFamily } from "./providers/cline.js";
+import { readCopilot } from "./providers/copilot.js";
 import {
+  checkDeadline,
   cleanPromptText,
+  CollectTimeoutError,
+  currentStep,
   inc,
+  isDir,
+  isTimeout,
   localDate,
   localTime,
   round,
+  pool,
+  setDeadline,
+  setStep,
   sumTokens,
   top,
   type Ctx,
@@ -26,13 +38,38 @@ import {
   type Prompt,
   type ProviderResult,
 } from "./util.js";
-import { computeWords } from "./words.js";
+import { computeRage, computeWords } from "./words.js";
 
 export interface CollectOptions {
   year: number;
   home?: string;
   now?: Date;
   onProgress?: (msg: string) => void;
+  /** Overall time limit. Default 60 s. On timeout collect() rejects with CollectTimeoutError. */
+  timeoutMs?: number;
+}
+
+export { CollectTimeoutError };
+
+/**
+ * Collect the yearly stats. Rejects with CollectTimeoutError (code
+ * "COLLECT_TIMEOUT") when the run takes longer than `timeoutMs`.
+ */
+export async function collect(opts: CollectOptions): Promise<Stats> {
+  const ms = opts.timeoutMs ?? 60_000;
+  setDeadline(ms);
+  let timer: NodeJS.Timeout | undefined;
+  // Loops check the deadline themselves. The timer covers a stuck await.
+  const guard = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new CollectTimeoutError(currentStep(), ms)), ms + 1000);
+    timer.unref?.();
+  });
+  try {
+    return await Promise.race([collectInner(opts), guard]);
+  } finally {
+    clearTimeout(timer);
+    setDeadline(Infinity);
+  }
 }
 
 const SESSION_GAP = 30 * 60_000;
@@ -55,7 +92,8 @@ const AUTH_RE = /(sign[-_]?up|sign[-_]?in|log[-_]?in|register|auth(?!or)|onboard
 async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
   try {
     return await fn();
-  } catch {
+  } catch (e) {
+    if (isTimeout(e)) throw e;
     // Never print the error: messages can hold local paths.
     return null;
   }
@@ -112,10 +150,12 @@ function agentStats(r: ProviderResult): AgentStats & { cacheSavedUSD: number } {
     activeDays: r.days.size,
     window,
     tokens,
+    hours: activeHours(r.prompts.map((p) => p.ts).sort((a, b) => a - b)),
     tokenWindow: r.usage ? r.tokenWindow : null,
     costUSD,
     unpricedTokens: unpriced,
     models: [...models.entries()]
+      .filter(([name, m]) => name !== "unknown" || m.tokens > 0)
       .map(([name, m]) => ({ name, tokens: m.tokens, messages: m.messages }))
       .sort((a, b) => b.tokens - a.tokens || b.messages - a.messages),
     note: r.note,
@@ -175,36 +215,77 @@ export function longestStreak(days: Set<string>, year: number): Stats["streak"] 
   return best;
 }
 
+/**
+ * The latest-at-night prompt: 00:00 to 05:59 counts as later than 23:59.
+ * Shifting the clock by 6 hours makes this one comparison.
+ */
+export function latestPrompt(prompts: Prompt[]): Stats["latestPrompt"] {
+  let best: Prompt | null = null;
+  let bestKey = -1;
+  for (const p of prompts) {
+    const d = new Date(p.ts);
+    const secs = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+    const key = (secs - 6 * 3600 + 86400) % 86400;
+    if (key > bestKey) {
+      bestKey = key;
+      best = p;
+    }
+  }
+  return best ? { date: localDate(best.ts), time: localTime(best.ts), agent: best.agent } : null;
+}
+
 function shortPath(p: string): string {
   const parts = p.split(/[\\/]+/).filter(Boolean);
   return parts.slice(-2).join("/");
 }
 
-export async function collect(opts: CollectOptions): Promise<Stats> {
+async function collectInner(opts: CollectOptions): Promise<Stats> {
   const year = opts.year;
   const isolated = opts.home !== undefined;
   const home = path.resolve(opts.home ?? os.homedir());
   const ctx: Ctx = { year, home, isolated };
-  const progress = (m: string) => {
+  // Report a step and yield to the event loop, so a spinner can repaint
+  // even when the next step is CPU work.
+  const progress = async (m: string) => {
+    setStep(m);
     try {
       opts.onProgress?.(m);
     } catch {
       // ignore
     }
+    await new Promise((r) => setImmediate(r));
+    checkDeadline();
   };
 
-  progress("reading claude code and codex");
+  await progress("reading claude code and codex");
   const [claude, codex] = await Promise.all([safe(() => readClaude(ctx)), safe(() => readCodex(ctx))]);
-  progress("reading cursor");
+  await progress("reading cursor");
   const cursor = await safe(() => readCursor(ctx));
-  progress("reading opencode");
+  await progress("reading opencode");
   const opencode = await safe(() => readOpencode(ctx));
-  progress("reading gemini cli");
+  await progress("reading gemini cli");
   const gemini = await safe(() => readGemini(ctx));
+  await progress("reading copilot");
+  const copilot = await safe(() => readCopilot(ctx));
+  await progress("reading cline, roo code and kilo code");
+  const cline = await safe(() => readClineFamily(ctx, CLINE));
+  const roo = await safe(() => readClineFamily(ctx, ROO));
+  const kilo = await safe(() => readClineFamily(ctx, KILO));
 
-  const results = [claude, codex, cursor, opencode, gemini].filter(
-    (r): r is ProviderResult => !!r && (r.prompts.length > 0 || r.sessions > 0),
-  );
+  // Git roots come from every agent's folders. Aider files live in those roots.
+  await progress("reading git");
+  const early = [claude, codex, cursor, opencode, gemini, copilot, cline, roo, kilo];
+  const cwds = new Set<string>();
+  for (const r of early) if (r) for (const c of r.cwds) cwds.add(c);
+  const git: GitData | null = await safe(() => readGit(cwds, { year, home: isolated ? home : undefined }));
+  const gitSummary = git && git.repos.length ? summarizeGit(git) : null;
+  await progress("reading aider");
+  const aiderDirs = new Set<string>(git?.repos ?? []);
+  for (const c of cwds) if (isDir(c)) aiderDirs.add(c);
+  const aider = await safe(() => readAider(ctx, aiderDirs));
+
+  const results = [...early, aider].filter((r): r is ProviderResult => !!r && (r.prompts.length > 0 || r.sessions > 0));
+  await progress("counting");
 
   const agentFull = results.map(agentStats).sort((a, b) => b.prompts - a.prompts);
   const agents: AgentStats[] = agentFull.map(({ cacheSavedUSD: _s, ...a }) => a);
@@ -244,6 +325,7 @@ export async function collect(opts: CollectOptions): Promise<Stats> {
   // Words, bot score, first prompt. Slash commands are not words.
   const typed = prompts.filter((p) => !p.slash);
   const words = computeWords(typed);
+  const rage = computeRage(typed);
   const bot = computeBot(prompts);
   const firstTyped = typed.find((p) => cleanPromptText(p.text).length > 0);
   const firstPrompt = firstTyped
@@ -274,12 +356,6 @@ export async function collect(opts: CollectOptions): Promise<Stats> {
     if (AUTH_RE.test(e.path)) auth.add(e.path);
   }
 
-  // Git.
-  progress("reading git");
-  const cwds = new Set<string>();
-  for (const r of results) for (const c of r.cwds) cwds.add(c);
-  const git: GitData | null = await safe(() => readGit(cwds, { year, home: isolated ? home : undefined }));
-  const gitSummary = git && git.repos.length ? summarizeGit(git) : null;
 
   // Repos: prompts and commits per project folder.
   const repoKey = (cwd: string | undefined): string | null => {
@@ -304,6 +380,30 @@ export async function collect(opts: CollectOptions): Promise<Stats> {
     .map((k) => ({ name: path.basename(k), prompts: repoPrompts.get(k) ?? 0, commits: repoCommits.get(k) ?? 0 }))
     .filter((r) => r.name && (r.prompts > 0 || r.commits > 0))
     .sort((a, b) => b.prompts - a.prompts || b.commits - a.commits || a.name.localeCompare(b.name));
+
+  // Projects: what each folder is. Folders that still exist only.
+  await progress("naming projects");
+  const projectKeys = [...repoKeys].filter((k) => (repoPrompts.get(k) ?? 0) + (repoCommits.get(k) ?? 0) > 0 && isDir(k));
+  const infos = await pool(projectKeys, 6, (k) => inspectProject(k, home));
+  const ranked = projectKeys
+    .map((k, i) => ({
+      folder: path.basename(k),
+      name: infos[i].name,
+      kind: infos[i].kind,
+      prompts: repoPrompts.get(k) ?? 0,
+      commits: repoCommits.get(k) ?? 0,
+      stack: infos[i].stack,
+    }))
+    .sort((a, b) => b.prompts - a.prompts || b.commits - a.commits || a.name.localeCompare(b.name));
+  // Two folders can carry the same package name. Later ones use their folder name.
+  const usedNames = new Set<string>();
+  const projects = ranked.map(({ folder, ...p }) => {
+    let name = p.name;
+    if (usedNames.has(name.toLowerCase()) && !usedNames.has(folder.toLowerCase())) name = folder;
+    usedNames.add(name.toLowerCase());
+    return { ...p, name };
+  });
+  const shipped = shippedFrom(projects.map((p) => p.kind));
 
   // Split: agent lines against git lines in the same window.
   const claudeStats = agents.find((a) => a.id === "claude");
@@ -348,6 +448,19 @@ export async function collect(opts: CollectOptions): Promise<Stats> {
     unpricedTokens += a.unpricedTokens;
     for (const m of a.models) if (m.name !== "unknown") modelNames.add(m.name);
   }
+  const mergedModels = new Map<string, { tokens: number; messages: number }>();
+  for (const a of agentFull)
+    for (const m of a.models) {
+      if (m.name === "unknown") continue;
+      const cur = mergedModels.get(m.name) ?? { tokens: 0, messages: 0 };
+      cur.tokens += m.tokens;
+      cur.messages += m.messages;
+      mergedModels.set(m.name, cur);
+    }
+  const topModels = [...mergedModels.entries()]
+    .map(([name, m]) => ({ name, tokens: m.tokens, messages: m.messages }))
+    .sort((a, b) => b.tokens - a.tokens || b.messages - a.messages || a.name.localeCompare(b.name))
+    .slice(0, 6);
 
   const streak = longestStreak(new Set(dayCounts.keys()), year);
   const nightPct = n ? round((night / n) * 100, 1) : 0;
@@ -417,6 +530,11 @@ export async function collect(opts: CollectOptions): Promise<Stats> {
     files: top(files, 10).map(([name, edits]) => ({ name, edits })),
     languages: top(langs, 10).map(([name, edits]) => ({ name, edits })),
     repos: repos.slice(0, 10),
+    projects: projects.slice(0, 12),
+    shipped,
+    rage,
+    latestPrompt: latestPrompt(prompts),
+    topModels,
     git: gitSummary,
     split,
     authFiles: { count: auth.size, examples: [...auth].slice(0, 3).map(shortPath) },

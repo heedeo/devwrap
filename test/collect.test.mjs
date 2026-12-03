@@ -21,6 +21,8 @@ test("claude prompts come from history.jsonl only, with the year boundary", () =
   assert.equal(c.prompts, 7);
   assert.equal(c.sessions, 3);
   assert.equal(c.window.from, "2026-01-01");
+  // 24.5 min of gaps under 30 min, plus 2 min for each of 7 prompts.
+  assert.equal(c.hours, 1);
   assert.deepEqual(basic.slashCommands, [{ name: "/review", count: 1 }]);
   assert.equal(basic.firstPrompt.date, "2026-01-01");
   assert.equal(basic.firstPrompt.time, "00:00");
