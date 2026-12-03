@@ -1,11 +1,11 @@
-// GitHub stars for heedeo/devwrapped, shown in the navbar.
+// GitHub stars for heedeo/devwrap, shown in the navbar.
 // The count is cached for 1 hour (a failure for 5 minutes) in the Cache API
 // and in isolate memory. A page waits at most 800 ms for a refresh. If the
 // fetch fails, the navbar shows the pill without a count.
 import type { Env } from "./env";
 import { setStars } from "./html";
 
-const REPO = "heedeo/devwrapped";
+const REPO = "heedeo/devwrap";
 const OK_TTL = 3600;
 const FAIL_TTL = 300;
 const WAIT_MS = 800;

@@ -2,7 +2,7 @@
 // Reads local history, writes one self-contained HTML recap, and opens it.
 // The local scan sends nothing anywhere. The only network call is the opt-in
 // GitHub year: public data from api.github.com, and only when the user gives
-// a username. Source: https://github.com/heedeo/devwrapped
+// a username. Source: https://github.com/heedeo/devwrap
 import { existsSync, writeFileSync, chmodSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { join, resolve } from "node:path";
@@ -480,6 +480,6 @@ for (const [sig, code] of [["SIGINT", 130], ["SIGTERM", 143]] as const) {
 main().catch((err) => {
   term?.restore();
   process.stderr.write(`\ndevwrapped failed: ${err?.message ?? err}\n`);
-  process.stderr.write("please open an issue: https://github.com/heedeo/devwrapped/issues\n");
+  process.stderr.write("please open an issue: https://github.com/heedeo/devwrap/issues\n");
   process.exit(1);
 });

@@ -40,7 +40,7 @@
   "homepage": "https://wrapped.heedeo.com/?utm_source=devwrapped",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/heedeo/devwrapped.git"
+    "url": "git+https://github.com/heedeo/devwrap.git"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
@@ -48,6 +48,6 @@
     "typescript": "^7.0.2"
   },
   "bugs": {
-    "url": "https://github.com/heedeo/devwrapped/issues"
+    "url": "https://github.com/heedeo/devwrap/issues"
   }
 }

@@ -121,9 +121,9 @@ test("prompt box: placeholder, red state as text, equal widths", () => {
 
 test("owner from remote: https and ssh forms", () => {
   const cases = [
-    ["https://github.com/heedeo/devwrapped.git", "heedeo"],
-    ["https://github.com/heedeo/devwrapped", "heedeo"],
-    ["https://github.com/heedeo/devwrapped/", "heedeo"],
+    ["https://github.com/heedeo/devwrap.git", "heedeo"],
+    ["https://github.com/heedeo/devwrap", "heedeo"],
+    ["https://github.com/heedeo/devwrap/", "heedeo"],
     ["http://www.github.com/Octo-Cat/x.git", "Octo-Cat"],
     ["https://user:ghp_secret@github.com/octo/x.git", "octo"],
     ["git+https://github.com/octo/x.git", "octo"],

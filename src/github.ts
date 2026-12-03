@@ -40,7 +40,7 @@ export interface FetchGitHubOptions {
 }
 
 const API = "https://api.github.com";
-const USER_AGENT = "devwrapped (+https://github.com/heedeo/devwrapped)";
+const USER_AGENT = "devwrapped (+https://github.com/heedeo/devwrap)";
 const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const TOP_REPOS = 5;
 const TOP_LANGUAGES = 8;

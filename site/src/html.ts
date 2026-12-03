@@ -5,7 +5,7 @@
 export const SITE = "wrapped.heedeo.com";
 export const ORIGIN = "https://wrapped.heedeo.com";
 export const HEEDEO_URL = "https://heedeo.com/?utm_source=devwrapped";
-export const REPO_URL = "https://github.com/heedeo/devwrapped";
+export const REPO_URL = "https://github.com/heedeo/devwrap";
 
 export const MARK =
   '<svg class="mk" viewBox="-14 -14 532 478" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="22" stroke-linejoin="round"><path d="M33 11H344L492 141V282L367 212V124H33Z"/><path d="M33 11H344L492 141V282L367 212V124H33Z" transform="rotate(180 252 225)"/></g></svg>';
@@ -228,7 +228,7 @@ function header(path: string): string {
   const cur = (k: string) => (k === on ? ' aria-current="page"' : "");
   // Hide a small count: "star 0" reads worse than "star".
   const count = STARS == null || STARS < 25 ? "" : compact(STARS);
-  const starLabel = `star heedeo/devwrapped on github${count ? `, ${count} stars` : ""}`;
+  const starLabel = `star heedeo/devwrap on github${count ? `, ${count} stars` : ""}`;
   return `<header class="hd" id="hd"><div class="wrap">
 <div class="top">
   <a class="brand" href="/" aria-label="devwrapped, home">${MARK}<b>devwrapped</b></a>
@@ -271,7 +271,7 @@ function footer(): string {
     </div>
     <div class="links">
       <a href="${HEEDEO_URL}">heedeo.com</a>
-      <a href="${REPO_URL}">github.com/heedeo/devwrapped</a>
+      <a href="${REPO_URL}">github.com/heedeo/devwrap</a>
       <span class="mute">mit license</span>
     </div>
   </div>
