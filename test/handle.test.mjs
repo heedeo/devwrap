@@ -47,6 +47,7 @@ test("parseShareRequest: lowercased key, display as typed, x sent or not", () =>
   assert.equal(parseShareRequest({ payload, handle: "x".repeat(40) }, year).ok, false);
   assert.equal(parseShareRequest({ payload, handle: "octocat", ref: 5 }, year).ok, false);
   assert.equal(parseShareRequest({ payload, handle: "octocat", x: "a-b" }, year).ok, false, "x names have no hyphens");
+  assert.equal(parseShareRequest({ payload, handle: "\u212Aelvin" }, year).ok, false, "the kelvin sign lowercases to k: refused");
 });
 
 test("the taken message fits the old CLI's 200 characters, and the report link is a prefilled issue", () => {
@@ -206,16 +207,26 @@ test("runPublish: a saved card republishes with its token, no questions, x kept"
   assert.deepEqual(log.sent, [{ handle: "kushal_70", token: "tok_saved_0123456789", ref: null, x: null }]);
 });
 
-test("runPublish: taken prints the message and the report link, then asks the name once more", async () => {
+test("runPublish: taken prints the message and the report link, then opens /submit", async () => {
+  // The browser may hold the token: this person may have published there first.
   const taken = { ok: false, error: "taken", message: "@octocat is already on devwrap.", report: "https://github.com/heedeo/devwrap/issues/new?title=x" };
   const { d, log } = deps({ names: ["octo-two"], x: "me", replies: [taken] });
   const r = await runPublish({ state: null, github: "octocat", suggestion: "octocat", ref: null }, d);
-  assert.equal(r.ok, true);
-  assert.equal(r.handle, "octo-two");
-  assert.deepEqual(log.names, [""], "asked once, not prefilled with the taken name");
-  assert.equal(log.xs, 1, "x is asked once only");
+  assert.deepEqual(r, { ok: false, next: "browser" });
+  assert.deepEqual(log.names, [], "no second name question");
+  assert.equal(log.sent.length, 1);
   assert.ok(log.notes.includes("@octocat is already on devwrap."));
   assert.ok(log.notes.some((n) => n === "report it: " + taken.report));
+});
+
+test("runPublish: not a github user asks the name once more, x is asked once", async () => {
+  const bad = { ok: false, error: "invalid", message: "there is no github user @octocta." };
+  const { d, log } = deps({ names: ["octocat"], x: "me", replies: [bad] });
+  const r = await runPublish({ state: null, github: "octocta", suggestion: "octocta", ref: null }, d);
+  assert.equal(r.ok, true);
+  assert.equal(r.handle, "octocat");
+  assert.deepEqual(log.names, [""], "asked once, not prefilled with the bad name");
+  assert.equal(log.xs, 1);
   assert.equal(log.sent[1].x, "me");
 });
 
@@ -242,6 +253,7 @@ test("x question: optional. enter on empty or esc skips; @ and bad characters dr
   assert.equal(f.label, "x username (enter to skip)");
   assert.equal(T.lineKey(f, "", key("enter")).done, "skip");
   assert.equal(T.lineKey(f, "abc", key("esc")).done, "skip");
+  assert.equal(T.lineKey(f, "abc", key("ctrl-c")).done, undefined, "ctrl+c quits in Term, never skips to a publish");
   assert.equal(typeIn(f, "@my-name!"), "myname");
   assert.equal(typeIn(f, "x".repeat(20)).length, 15);
   assert.equal(T.lineKey(f, "my_name", key("enter")).done, "submit");

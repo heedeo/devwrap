@@ -8,6 +8,7 @@ import {
 } from "../../src/share";
 import type { AgentDays, DayRow } from "../../src/metrics";
 import { X_HANDLE, handleShapeError, isHandle } from "./handle";
+import { GITHUB_RULE } from "../../src/handle";
 
 export interface ShareRequest {
   payload: SharePayload;
@@ -206,6 +207,8 @@ export function parseShareRequest(body: unknown, nowYear: number): Parsed {
     const o = obj(body, "body", ["payload", "handle"], ["x", "deleteToken", "heedeoToken", "challenge", "ref"]);
     if (typeof o.handle !== "string") fail("handle: must be a string");
     const display = (o.handle as string).trim().replace(/^@/, "");
+    // ASCII only, before lowercasing: some letters (the Kelvin sign) lowercase to ASCII.
+    if (!/^[A-Za-z0-9_-]{1,39}$/.test(display)) fail("handle: " + GITHUB_RULE);
     const handle = display.toLowerCase();
     const herr = handleShapeError(handle);
     if (herr) fail("handle: " + herr);

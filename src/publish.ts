@@ -37,7 +37,7 @@ export interface PublishDeps {
 
 export type PublishOutcome =
   | { ok: true; handle: string; url: string; token: string; source: NameSource }
-  /** cancel: the user stopped, or the name failed twice. browser: open /submit. */
+  /** cancel: the user stopped, or the name was not valid twice. browser: open /submit (also after "taken"). */
   | { ok: false; next: "cancel" | "browser" };
 
 export async function runPublish(
@@ -61,9 +61,15 @@ export async function runPublish(
     d.note("publishing counts only to devwrap.heedeo.com");
     const r = await d.send({ handle, token: own ? o.state!.token : null, ref: o.ref, x: own ? null : x ?? null });
     if (r.ok) return { ok: true, handle: r.handle, url: r.url, token: r.token, source };
-    if ((r.error === "taken" || r.error === "invalid") && !own) {
+    if (r.error === "taken" && !own) {
+      // Maybe this person published from the browser first: the browser holds the token.
       d.note(r.message);
       if (r.report) d.note("report it: " + r.report);
+      d.note("opening devwrap.heedeo.com/submit. a browser that published it can update it there.");
+      return { ok: false, next: "browser" };
+    }
+    if (r.error === "invalid" && !own) {
+      d.note(r.message);
       // Ask for the name once more: it may have a typo.
       suggestion = "";
       handle = null;

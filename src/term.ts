@@ -698,7 +698,8 @@ export function lineKey(f: LineField, value: string, k: Key): { value: string; d
     if (f.valid(value)) return { value, done: "submit" };
     return { value, done: f.optional && !value ? "skip" : undefined };
   }
-  if (k.name === "esc" || k.name === "ctrl-d" || k.name === "ctrl-c") return { value, done: "skip" };
+  // ctrl+c never gets here: Term quits the whole run on it, so nothing is published.
+  if (k.name === "esc" || k.name === "ctrl-d") return { value, done: "skip" };
   if (k.name === "backspace") return { value: value.slice(0, -1) };
   if (k.name === "kill" || k.name === "word") return { value: "" };
   if ((k.name === "char" || k.name === "paste") && k.text) {
