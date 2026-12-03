@@ -49,7 +49,8 @@ const LANGS: Record<string, string> = {
   vue: "Vue", svelte: "Svelte", astro: "Astro", prisma: "Prisma", graphql: "GraphQL", gql: "GraphQL",
   proto: "Protobuf", tf: "Terraform", xml: "XML", svg: "SVG", txt: "Text", ps1: "PowerShell", sol: "Solidity",
 };
-const AUTH_RE = /(sign[-_]?up|sign[-_]?in|log[-_]?in|register|auth|onboard|session)/i;
+// Path match only, never contents. "auth" must not match "author", and "session" is too broad.
+const AUTH_RE = /(sign[-_]?up|sign[-_]?in|log[-_]?in|register|auth(?!or)|onboard)/i;
 
 async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
   try {

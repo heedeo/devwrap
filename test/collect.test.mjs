@@ -92,7 +92,7 @@ test("words, auth files and derived stats", () => {
   assert.equal(w.questionCount, 1);
   assert.deepEqual(w.topPhrases[0], { text: "continue", count: 3 });
   for (const p of w.topPhrases) assert.ok(p.text.length <= 40);
-  assert.equal(basic.authFiles.count, 2); // src/auth/login.ts and src/session.ts
+  assert.equal(basic.authFiles.count, 1); // src/auth/login.ts (session.ts no longer counts)
   for (const e of basic.authFiles.examples) assert.ok(e.split("/").length <= 2);
   assert.equal(basic.daily.length, 365);
   assert.equal(basic.daily[0], 5);
