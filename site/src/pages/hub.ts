@@ -138,7 +138,7 @@ export function agentHubPage(hub: AgentHub, snap: Snapshot, nonce: string): stri
     : CMD;
   const lede = isGh
     ? `your public github year as a story: commits, pull requests, streaks and top repos. enter a username, or run npx devwrap to put it next to your ai coding year.`
-    : `your ${y} with ${hub.name}, as a story: prompts, hours, streak, archetype and a score out of 100. one command, on your machine. 0 bytes sent unless you publish.`;
+    : `your ${y} with ${hub.name}, as a story: prompts, hours, streak, archetype and a score out of 100. one command, on your machine. 0 bytes sent unless you publish or duel.`;
 
   const body = `<main class="wrap hb">
 <section class="hb-hero">

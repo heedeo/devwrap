@@ -14,7 +14,7 @@ export interface AgentHub {
 
 const NO_UPLOAD: QA = [
   "does devwrap upload my prompts?",
-  "no. the scan reads local files and makes no network requests. nothing leaves your machine unless you press publish, and publish sends counts only, never prompts, file names or repo names.",
+  "no. the scan reads local files and makes no network requests. nothing leaves your machine unless you press publish or run npx devwrap vs <handle>, which reads that handle's public counts. publish sends counts only, never prompts, file names or repo names.",
 ];
 
 export const AGENT_HUBS: AgentHub[] = [

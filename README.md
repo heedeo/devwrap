@@ -20,7 +20,7 @@ it reads your claude code, codex, cursor, opencode, gemini cli, copilot, cline, 
 
 this is a security company's tool, so the rules are strict.
 
-- **no network by default.** the local scan makes no network requests. the only exception is the opt-in github year below. the recap page loads nothing from the internet. fonts are inlined.
+- **no network by default.** the local scan makes no network requests. the exceptions are opt-in: the github year below, `npx devwrap vs <handle>` (it reads that handle's public counts), and publish. after a publish from the terminal, a later run asks devwrap.heedeo.com how many people dueled you, with the token saved in `~/.devwrap/state.json`. the recap page loads nothing from the internet. fonts are inlined.
 - **local only.** it reads files on your disk and writes one html file, `~/Downloads/devwrap-<year>.html`, with owner-only permissions.
 - **your words stay on your screen.** the page shows a few of your own prompt snippets (your first prompt of the year, your most repeated phrases). share cards never include them. repo names are hidden on share cards unless you turn them on.
 - **zero runtime dependencies.** the published package is one bundled file. read it: `dist/cli.mjs`.

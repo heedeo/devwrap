@@ -62,7 +62,7 @@ const PRIVACY = `## privacy
 
 - the scan reads local files only and makes no network requests.
 - github is opt-in: only when the user gives a username does the cli call api.github.com, for public data.
-- nothing reaches ${SITE} unless the user presses publish. publish sends counts only: the score and its parts, tier, archetype, a shipped title, prompt, hour, day and cost totals, streak, the agent share of new lines, commit count, prompts per agent, rage and swear counts, bot score, night share and up to 3 model names. never prompts, words, file names, repo names, paths or emails.
+- nothing reaches ${SITE} unless the user presses publish or runs \`npx devwrap vs <handle>\`, which reads that handle's public counts. publish sends counts only: the score and its parts, tier, archetype, a shipped title, prompt, hour, day and cost totals, streak, the agent share of new lines, commit count, prompts per agent, rage and swear counts, bot score, night share and up to 3 model names. never prompts, words, file names, repo names, paths or emails.
 - a published card can be deleted at any time with its delete token.`;
 
 const API = `## public api
@@ -159,7 +159,7 @@ function mdTable(rows: Row[]): string {
 export function homeMd(rows: Row[], year: number, pages: PageLink[]): string {
   return `# devwrap: your ai coding year, wrapped
 
-spotify wrapped for developers. \`npx devwrap\` reads your claude code, codex, cursor and other agent history on your machine and writes a recap of your ${year}: a score, an archetype, your streak and your rage count. 0 bytes sent unless you publish.
+spotify wrapped for developers. \`npx devwrap\` reads your claude code, codex, cursor and other agent history on your machine and writes a recap of your ${year}: a score, an archetype, your streak and your rage count. 0 bytes sent unless you publish or duel.
 
 ${AGENTS_FOR_HUMANS}
 
@@ -223,7 +223,7 @@ ${lines.join("\n")}
 ${agents.length ? `\n## agents\n\n${agents.map((a) => `- ${AGENT_NAMES[a.id] ?? a.id}: ${fmt(a.prompts)} prompts`).join("\n")}\n` : ""}
 card image: ${ORIGIN}/og/${handle}.png
 
-make yours: \`npx devwrap\`. it runs on your machine. 0 bytes sent unless you publish.
+make yours: \`npx devwrap\`. it runs on your machine. 0 bytes sent unless you publish or duel.
 `;
 }
 

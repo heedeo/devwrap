@@ -273,7 +273,9 @@ a{color:inherit}
 .igt{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;background:#fff;color:var(--ink);border:1px solid var(--ink);padding:10px 14px;font-size:13.5px;font-weight:560;line-height:1.35;width:max-content;max-width:calc(100vw - 32px);text-align:center}
 .igt[hidden]{display:none}
 .igq{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
-.igq svg{width:min(240px,64vw);height:auto;display:block;background:#fff}
+.igq > svg{width:min(240px,64vw);height:auto;display:block;background:#fff}
+.igq a.go{display:inline-flex;align-items:center;gap:7px;padding:11px 16px;background:var(--blue);color:#fff;font-size:13.5px;font-weight:600;text-decoration:none}
+.igq a.go svg{width:14px;height:14px}
 .igq p{font-size:14px;font-weight:520;line-height:1.4;color:#40435a;max-width:340px}
 .igq b{color:var(--ink);font-weight:640;overflow-wrap:anywhere}
 
@@ -1510,7 +1512,7 @@ slide({
       add(ct, rv(pubButtons(ctl), 1100));
       return;
     }
-    add(ct, rv(E("div.note", "computed on your machine. 0 bytes sent. heedeo tells humans, good agents and bots apart at sign-up. ", E("a.lnk", { href: LINK, target: "_blank", rel: "noopener noreferrer" }, SITE)), 900));
+    add(ct, rv(E("div.note", "computed on your machine. " + (DUEL || ME ? "your prompts never left it. " : "0 bytes sent. ") + "heedeo tells humans, good agents and bots apart at sign-up. ", E("a.lnk", { href: LINK, target: "_blank", rel: "noopener noreferrer" }, SITE)), 900));
     add(ct, rv(endButtons(ctl, lbUrl()), 1100));
   },
   card: function (c, s, k) {
@@ -2649,9 +2651,16 @@ igd.addEventListener("click", function (e) { if (e.target === igd) igClose(); })
 function igFallback(file, info) {
   saveBlob(file, igName());
   var box = document.getElementById("igq"); box.textContent = "";
-  var q = qrSvg(info.url);
-  if (q) add(box, q);
-  add(box, E("p", "image saved. scan this with your phone to open ", E("b", info.link), ", then share the story from there. your link is copied."));
+  if (ME) {
+    var q = qrSvg(info.url);
+    if (q) add(box, q);
+    add(box, E("p", "image saved. scan this with your phone to open ", E("b", info.link), ", then share the story from there. your link is copied."));
+  } else {
+    /* no handle yet: a qr code to the home page would not help. Point at publishing instead. */
+    var lb = lbUrl();
+    add(box, E("p", "image saved. send it to your phone and post it as a story. publish your card to put your own link and a duel command on it."));
+    if (lb) add(box, E("a.go", { href: lb, target: "_blank", rel: "noopener noreferrer" }, icon("link"), "get your link"));
+  }
   setPause("dialog", true);
   igd.hidden = false;
 }

@@ -244,7 +244,7 @@ ${card}
   ${socialHtml(o, { h2: "sub", note: "note", list: "cmp" })}
   ${explore(p, o.snap)}
   <div class="acts"><a class="btn solid" href="${esc(xHref)}" target="_blank" rel="noopener">post on x</a><a class="btn" href="/u/${handle}/vs">duel ${handle}</a><a class="btn" href="/#board">see the board</a></div>
-  <div class="make">make yours: <b>npx devwrap</b>. it runs on your machine. 0 bytes sent unless you publish.</div>
+  <div class="make">make yours: <b>npx devwrap</b>. it runs on your machine. 0 bytes sent unless you publish or duel.</div>
   <figure class="shot"><img src="/og/${encodeURIComponent(e.handle)}.png?v=${e.updated_at.toString(36)}" width="1200" height="630" loading="lazy" decoding="async" alt="${handle}'s devwrap ${p.year} card: ${esc(p.archetype.name.toLowerCase())}, score ${p.score.total}, ${esc(p.score.tier)}"><figcaption>the share card. <a href="/og/${encodeURIComponent(e.handle)}.png" download="${handle}-devwrap-${p.year}.png">download it</a>.</figcaption></figure>
 </section>
 </main>`;
@@ -401,7 +401,7 @@ export function profileStoryHtml(o: { e: Entry; rank: Rank; nonce: string; snap?
   ${cmp ? `<div class="dwp-sec"><h2 class="dwp-h2">compared with the ${p.year} board</h2><ul class="dwp-cmp">${cmp.rows.map((r) => `<li><span>${esc(r.label)}</span><span><b>${r.value}</b> vs ${r.median} · ${r.rel}</span></li>`).join("")}</ul><p class="dwp-note">board medians from ${fmt(cmp.cards)} published cards.</p></div>` : ""}
   ${o.recruits || (o.crew && o.crew.length > 1) ? `<div class="dwp-sec">${socialHtml(o, { h2: "dwp-h2", note: "dwp-note", list: "dwp-cmp" })}</div>` : ""}
   ${links.length ? `<div class="dwp-sec"><h2 class="dwp-h2">explore</h2><div class="dwp-xp">${links.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join("")}</div></div>` : ""}
-  <div class="dwp-make"><span>make yours: <b>npx devwrap</b>. it runs on your machine. 0 bytes sent unless you publish.</span><button class="dwp-b" type="button" data-dwp-copy="npx devwrap">copy npx devwrap</button></div>
+  <div class="dwp-make"><span>make yours: <b>npx devwrap</b>. it runs on your machine. 0 bytes sent unless you publish or duel.</span><button class="dwp-b" type="button" data-dwp-copy="npx devwrap">copy npx devwrap</button></div>
 </div>
 </section>
 <footer class="dwp-ft"><div class="dwp-w"><span>${MARK}devwrap by <a href="https://heedeo.com/?utm_source=devwrapped" rel="noopener">heedeo</a></span>

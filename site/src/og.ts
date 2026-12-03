@@ -124,7 +124,7 @@ export async function homeCard(): Promise<Uint8Array> {
       h(
         "div",
         { justifyContent: "space-between", alignItems: "flex-end" },
-        h("div", { fontSize: 28, fontWeight: 500, maxWidth: 640, lineHeight: 1.25 }, "runs on your machine. 0 bytes sent unless you publish."),
+        h("div", { fontSize: 28, fontWeight: 500, maxWidth: 640, lineHeight: 1.25 }, "runs on your machine. 0 bytes sent unless you publish or duel."),
         h("div", { fontSize: 24, opacity: 0.8, fontWeight: 500 }, SITE),
       ),
     ),

@@ -173,7 +173,7 @@ export function homePage(o: { rows: Row[]; total: number; withheld: number; whic
   <div class="r blue">
     <div class="zero"><span class="px">0</span><span>bytes sent</span></div>
     <div class="art" aria-hidden="true">${o.topArt}</div>
-    <p class="promise">runs on your machine. 0 bytes sent unless you publish.<small>the recap page makes no network requests. publish sends a short list of counts, never your prompts, files or repo names.</small></p>
+    <p class="promise">runs on your machine. 0 bytes sent unless you publish or duel.<small>the recap page makes no network requests. publish sends a short list of counts, never your prompts, files or repo names.</small></p>
   </div>
 </section>
 <section class="gh" id="github">
@@ -223,7 +223,7 @@ if(navigator.clipboard){navigator.clipboard.writeText(b.getAttribute("data-copy"
   return page(
     {
       title: `devwrap: claude code, cursor and codex wrapped ${o.year}`,
-      description: "spotify wrapped for developers. npx devwrap turns your claude code, codex and cursor history into a story of your ai coding year. runs on your machine. 0 bytes sent unless you publish.",
+      description: "spotify wrapped for developers. npx devwrap turns your claude code, codex and cursor history into a story of your ai coding year. runs on your machine. 0 bytes sent unless you publish or duel.",
       path: o.which === DEFAULT_BOARD ? "/" : `/?board=${o.which}`,
       canonical: "/",
       ld: [SOFTWARE_LD, faqLd(HOME_FAQ)],

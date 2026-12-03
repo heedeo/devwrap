@@ -44,7 +44,7 @@ export const HOME_FAQ: QA[] = [
   ],
   [
     "is devwrap safe to run?",
-    "the scan reads local files only and makes no network requests. github is opt-in: only when you give a username does it call api.github.com for public data. nothing reaches devwrap.heedeo.com unless you press publish, and publish sends counts only, never prompts, file names or repo names. the code is mit licensed and public.",
+    "the scan reads local files only and makes no network requests. github is opt-in: only when you give a username does it call api.github.com for public data. nothing reaches devwrap.heedeo.com unless you press publish or run npx devwrap vs <handle>, which reads that handle's public counts. publish sends counts only, never prompts, file names or repo names. the code is mit licensed and public.",
   ],
   [
     "what does it read?",
