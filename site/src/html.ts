@@ -155,7 +155,7 @@ export interface Meta {
 export function page(meta: Meta, body: string, opts: { css?: string; head?: string; nonce: string }): string {
   const url = ORIGIN + meta.path;
   const img = meta.image ?? ORIGIN + "/og/home.png";
-  const alt = meta.imageAlt ?? "devwrapped by heedeo";
+  const alt = meta.imageAlt ?? "devwrap by heedeo";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -166,7 +166,7 @@ export function page(meta: Meta, body: string, opts: { css?: string; head?: stri
 <link rel="canonical" href="${esc(url)}">
 ${meta.noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="devwrapped by heedeo">
+<meta property="og:site_name" content="devwrap by heedeo">
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:title" content="${esc(meta.title)}">
 <meta property="og:description" content="${esc(meta.description)}">
@@ -231,7 +231,7 @@ function header(path: string): string {
   const starLabel = `star heedeo/devwrap on github${count ? `, ${count} stars` : ""}`;
   return `<header class="hd" id="hd"><div class="wrap">
 <div class="top">
-  <a class="brand" href="/" aria-label="devwrapped, home">${MARK}<b>devwrapped</b></a>
+  <a class="brand" href="/" aria-label="devwrap, home">${MARK}<b>devwrap</b></a>
   <nav class="seg" aria-label="site">${LINKS.map(([k, h, t]) => `<a href="${h}"${cur(k)}>${t}</a>`).join("")}</nav>
   <div class="act">
     <a class="stars" href="${REPO_URL}" aria-label="${esc(starLabel)}">${STAR_SVG}<span class="w">star</span>${count ? `<b>${esc(count)}</b>` : ""}</a>
@@ -267,7 +267,7 @@ function footer(): string {
   <div class="row">
     <div>
       <a class="brand" href="${HEEDEO_URL}">${MARK}<b>heedeo</b></a>
-      <p>devwrapped is open source and made by heedeo. heedeo finds bots, fake accounts and bad agents at sign-up.</p>
+      <p>devwrap is open source and made by heedeo. heedeo finds bots, fake accounts and bad agents at sign-up.</p>
     </div>
     <div class="links">
       <a href="${HEEDEO_URL}">heedeo.com</a>
@@ -281,7 +281,7 @@ function footer(): string {
 /** The 500 page. It needs no database, so it works when D1 fails. */
 export function serverErrorPage(nonce: string): string {
   return page(
-    { title: "something broke · devwrapped", description: "something broke. try again.", path: "/500", noindex: true },
+    { title: "something broke · devwrap", description: "something broke. try again.", path: "/500", noindex: true },
     `<main class="wrap" style="padding-top:96px"><div class="k">500</div><h1 class="h1" style="margin-top:10px">something broke. try again.</h1><p class="lede" style="margin-top:16px">if it keeps breaking, run <b>npx devwrap</b>. it works without this site.</p><p style="margin-top:28px"><a class="btn" href="/">back to the leaderboard</a></p></main>`,
     { nonce },
   );

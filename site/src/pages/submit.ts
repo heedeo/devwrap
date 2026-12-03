@@ -53,7 +53,7 @@ export function submitPage(o: { nonce: string; heedeoScript: string | null }): s
     <div class="k">publish your card</div>
     <h1 class="h2">this is everything that gets sent.</h1>
     <p class="lede">nothing has left your machine yet. it leaves when you press publish, and only this list.</p>
-    <div class="score blue"><span class="px" id="s-total"></span><div class="t"><b id="s-tier"></b><span>devwrapped score</span></div></div>
+    <div class="score blue"><span class="px" id="s-total"></span><div class="t"><b id="s-tier"></b><span>devwrap score</span></div></div>
     <dl class="facts" id="facts"></dl>
     <div class="not"><b>never sent:</b> your prompts, words or phrases, file names, repo and project names, paths, emails and git remotes. the server rejects any field not on this list.</div>
     <details><summary>show the exact data</summary><pre id="raw"></pre></details>
@@ -151,7 +151,7 @@ $("f").addEventListener("submit",function(e){e.preventDefault();
   }).catch(function(){G.disabled=false;say("network error. try again.",true)});
 });
 function done(j){$("f").hidden=true;$("done").hidden=false;$("see").href="/u/"+encodeURIComponent(j.handle);$("tok").textContent=j.deleteToken;
-  var txt="my "+P.year+" devwrapped score is "+P.score.total+". "+P.score.tier+", "+P.archetype.name.toLowerCase()+". what's yours? npx devwrap";
+  var txt="my "+P.year+" devwrap score is "+P.score.total+". "+P.score.tier+", "+P.archetype.name.toLowerCase()+". what's yours? npx devwrap";
   $("post").href="https://x.com/intent/post?text="+encodeURIComponent(txt)+"&url="+encodeURIComponent(j.url);
   $("del").onclick=function(){if(!confirm("remove your card and free the handle?"))return;
     fetch("/api/share/"+encodeURIComponent(j.handle),{method:"DELETE",headers:{authorization:"Bearer "+j.deleteToken}}).then(function(r){
@@ -163,8 +163,8 @@ function done(j){$("f").hidden=true;$("done").hidden=false;$("see").href="/u/"+e
 
   return page(
     {
-      title: "publish your card · devwrapped",
-      description: "check exactly what gets sent, pick a handle and publish your devwrapped card.",
+      title: "publish your card · devwrap",
+      description: "check exactly what gets sent, pick a handle and publish your devwrap card.",
       path: "/submit",
       noindex: true,
     },

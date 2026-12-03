@@ -82,7 +82,7 @@ export async function profileCard(handle: string, p: SharePayload): Promise<Uint
       "div",
       { ...blue, alignItems: "center", justifyContent: "space-between", padding: "14px 22px", color: "#fff" },
       h("div", { alignItems: "flex-end" }, h("div", { fontFamily: "Geist Pixel", fontSize: 104, lineHeight: 0.86 }, String(p.score.total)), h("div", { fontSize: 22, fontWeight: 700, opacity: 0.75, marginLeft: 6 }, "/100")),
-      h("div", { flexDirection: "column", alignItems: "flex-end" }, h("div", { fontSize: 34, fontWeight: 700, letterSpacing: "-0.03em" }, p.score.tier), h("div", { fontSize: 18, opacity: 0.8, marginTop: 2 }, "devwrapped score")),
+      h("div", { flexDirection: "column", alignItems: "flex-end" }, h("div", { fontSize: 34, fontWeight: 700, letterSpacing: "-0.03em" }, p.score.tier), h("div", { fontSize: 18, opacity: 0.8, marginTop: 2 }, "devwrap score")),
     ),
     h(
       "div",
@@ -117,7 +117,7 @@ export async function homeCard(): Promise<Uint8Array> {
     h(
       "div",
       { ...blue, width: 1200, height: 630, flexDirection: "column", padding: "52px 64px 44px", color: "#fff", fontFamily: "Geist" },
-      h("div", { alignItems: "center", gap: 12, fontSize: 28 }, mark("#fff", 28), h("div", { letterSpacing: "-0.045em", fontSize: 31, fontWeight: 500 }, "heedeo"), h("div", { opacity: 0.75, fontWeight: 500 }, "· devwrapped")),
+      h("div", { alignItems: "center", gap: 12, fontSize: 28 }, mark("#fff", 28), h("div", { letterSpacing: "-0.045em", fontSize: 31, fontWeight: 500 }, "heedeo"), h("div", { opacity: 0.75, fontWeight: 500 }, "· devwrap")),
       h("div", { fontSize: 112, fontWeight: 700, letterSpacing: "-0.05em", marginTop: 70, lineHeight: 1 }, "npx devwrap"),
       h("div", { fontSize: 40, fontWeight: 500, letterSpacing: "-0.03em", marginTop: 26, color: "#d8dcff" }, "your year with ai coding agents, as a story."),
       h("div", { flex: 1 }),
@@ -158,7 +158,7 @@ export async function githubCard(d: GithubCardData): Promise<Uint8Array> {
       h(
         "div",
         { justifyContent: "space-between", alignItems: "center", fontSize: 24, fontWeight: 500 },
-        h("div", { alignItems: "center", gap: 10 }, mark(BLUE, 24), h("div", { letterSpacing: "-0.045em", fontSize: 27 }, "devwrapped"), h("div", { color: "#6b6658", marginLeft: 4 }, `· github ${d.year}`)),
+        h("div", { alignItems: "center", gap: 10 }, mark(BLUE, 24), h("div", { letterSpacing: "-0.045em", fontSize: 27 }, "devwrap"), h("div", { color: "#6b6658", marginLeft: 4 }, `· github ${d.year}`)),
         h("div", { color: "#6b6658" }, `github.com/${d.login}`),
       ),
       h("div", { fontSize: titleSize, fontWeight: 700, letterSpacing: "-0.05em", lineHeight: 0.98, marginTop: stats.length ? 34 : 120, maxWidth: 1080 }, title),

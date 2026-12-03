@@ -233,7 +233,7 @@ ${pair}
   <div>
     <div class="k" style="color:var(--b4)">the other half</div>
     <h2 class="h2">github shows what you pushed. your agents know the rest.</h2>
-    <p>devwrapped reads your claude code, codex and cursor history on your machine. 0 bytes sent unless you publish.</p>
+    <p>devwrap reads your claude code, codex and cursor history on your machine. 0 bytes sent unless you publish.</p>
     <div class="cmd"><code>npx devwrap</code><button type="button" id="cp" data-copy="npx devwrap">copy</button></div>
   </div>
   <a class="btn" href="${esc(xHref)}" target="_blank" rel="noopener">post on x</a>
@@ -246,8 +246,8 @@ if(navigator.clipboard){navigator.clipboard.writeText(b.getAttribute("data-copy"
 
   return page(
     {
-      title: `${login}: ${g.title} · github ${g.year} · devwrapped`,
-      description: `${login}'s public github year: ${g.title}.${hero ? ` ${hero[0]} ${hero[1]}.` : ""} made with devwrapped by heedeo.`,
+      title: `${login}: ${g.title} · github ${g.year} · devwrap`,
+      description: `${login}'s public github year: ${g.title}.${hero ? ` ${hero[0]} ${hero[1]}.` : ""} made with devwrap by heedeo.`,
       path: `/github/${encodeURIComponent(login)}`,
       image: `${ORIGIN}/og/github/${encodeURIComponent(login)}.png?v=${fetchedAt.toString(36)}`,
       imageAlt: `${login}'s github ${g.year}: ${g.title}`,
@@ -259,7 +259,7 @@ if(navigator.clipboard){navigator.clipboard.writeText(b.getAttribute("data-copy"
 
 function errorPage(user: string, n: string, message: string): string {
   return page(
-    { title: "github wrapped · devwrapped", description: message, path: `/github/${encodeURIComponent(user)}`, noindex: true },
+    { title: "github wrapped · devwrap", description: message, path: `/github/${encodeURIComponent(user)}`, noindex: true },
     `<main class="wrap" style="padding-top:96px"><div class="k">github.com/${esc(user)}</div>
 <h1 class="h1" style="margin-top:10px">${esc(message)}</h1>
 <p class="lede" style="margin-top:16px">or run <b>npx devwrap</b>. it reads your agent history and your git log on your machine.</p>

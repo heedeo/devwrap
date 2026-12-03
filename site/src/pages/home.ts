@@ -135,10 +135,10 @@ export function homePage(o: { rows: Row[]; which: Board; year: number; nonce: st
   const body = `<main class="wrap">
 <section class="hero">
   <div class="l">
-    <div class="k">devwrapped ${o.year}</div>
+    <div class="k">devwrap ${o.year}</div>
     <h1 class="h1">your year with ai coding agents, as a story.</h1>
     <p class="lede">one command reads your local agent history and your git log, then writes a recap page with your score, your archetype and your rage count.</p>
-    <div class="cmd"><code><i>npx</i> devwrapped</code><button type="button" id="cp" data-copy="npx devwrap">copy</button></div>
+    <div class="cmd"><code><i>npx</i> devwrap</code><button type="button" id="cp" data-copy="npx devwrap">copy</button></div>
     <p class="agents">reads claude code, codex, cursor, opencode, gemini cli, copilot, cline, roo, kilo and aider. node 22 or later.</p>
   </div>
   <div class="r blue">
@@ -182,7 +182,7 @@ if(navigator.clipboard){navigator.clipboard.writeText(b.getAttribute("data-copy"
 </script>`;
   return page(
     {
-      title: "devwrapped: your year with ai coding agents",
+      title: "devwrap: your year with ai coding agents",
       description: "npx devwrap turns your local claude code, codex and cursor history into a story of your year. runs on your machine. 0 bytes sent unless you publish.",
       path: o.which === "score" ? "/" : `/?board=${o.which}`,
     },

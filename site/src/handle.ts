@@ -6,7 +6,7 @@ export const X_HANDLE = /^[A-Za-z0-9_]{1,15}$/;
 // Routes and names nobody may claim.
 const RESERVED = new Set([
   "admin", "api", "og", "u", "submit", "github", "fonts", "static", "assets", "www", "root",
-  "heedeo", "devwrapped", "wrapped", "support", "help", "about", "official", "staff", "mod",
+  "heedeo", "devwrap", "devwrapped", "wrapped", "support", "help", "about", "official", "staff", "mod",
   "moderator", "null", "undefined", "me", "you", "anonymous",
 ]);
 

@@ -75,17 +75,17 @@ export function profilePage(o: { e: Entry; rank: { rank: number; of: number }; n
   const stats = cardStats(p);
   const v = verdictOf(p.bot.score);
   const url = `${ORIGIN}/u/${encodeURIComponent(e.handle)}`;
-  const xText = `my ${p.year} devwrapped score is ${p.score.total}. ${p.score.tier}, ${p.archetype.name.toLowerCase()}. what's yours? npx devwrap`;
+  const xText = `my ${p.year} devwrap score is ${p.score.total}. ${p.score.tier}, ${p.archetype.name.toLowerCase()}. what's yours? npx devwrap`;
   const xHref = `https://x.com/intent/post?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(url)}`;
 
-  const card = `<article class="card" aria-label="${handle}'s devwrapped card">
+  const card = `<article class="card" aria-label="${handle}'s devwrap card">
   <div class="art blue"><div class="tag">${MARK}<b>heedeo</b><span>· wrapped ${p.year}</span></div><div class="pic">${artSvg(p.archetype.id)}</div></div>
   <div class="fb">
     <div class="stamp" style="--fs:${v === "challenge" ? "15px" : "22px"}" aria-label="heedeo verdict ${v}"><div><b>${v}</b><small>heedeo verdict</small></div></div>
     <div class="k">${handle}'s ${p.year} archetype</div>
     <div class="name">${esc(p.archetype.name)}</div>
     <div class="ship">shipped as ${esc(p.shipped.title)}.</div>
-    <div class="strip"><span class="px">${p.score.total}<small>/100</small></span><div class="tl"><b>${esc(p.score.tier)}</b><span>devwrapped score</span></div></div>
+    <div class="strip"><span class="px">${p.score.total}<small>/100</small></span><div class="tl"><b>${esc(p.score.tier)}</b><span>devwrap score</span></div></div>
     <div class="cells">${stats.map(([n, l]) => `<div><div class="px">${esc(n)}</div><div class="sm">${esc(l)}</div></div>`).join("")}</div>
     <div class="ff"><span class="fm">${MARK}<b>heedeo</b></span><span><b>npx devwrap</b> · ${SITE}</span></div>
   </div>
@@ -124,11 +124,11 @@ ${card}
 
   return page(
     {
-      title: `${e.handle}: ${p.score.total}, ${p.archetype.name.toLowerCase()} · devwrapped ${p.year}`,
-      description: `${e.handle} scored ${p.score.total}/100 (${p.score.tier}) on devwrapped ${p.year}. ${fmt(p.totals.prompts)} prompts to ai coding agents. what's yours? npx devwrap`,
+      title: `${e.handle}: ${p.score.total}, ${p.archetype.name.toLowerCase()} · devwrap ${p.year}`,
+      description: `${e.handle} scored ${p.score.total}/100 (${p.score.tier}) on devwrap ${p.year}. ${fmt(p.totals.prompts)} prompts to ai coding agents. what's yours? npx devwrap`,
       path: `/u/${encodeURIComponent(e.handle)}`,
       image: `${ORIGIN}/og/${encodeURIComponent(e.handle)}.png?v=${e.updated_at.toString(36)}`,
-      imageAlt: `${e.handle}'s devwrapped ${p.year} card: ${p.archetype.name}, score ${p.score.total}`,
+      imageAlt: `${e.handle}'s devwrap ${p.year} card: ${p.archetype.name}, score ${p.score.total}`,
     },
     body,
     { css: CSS, nonce: o.nonce },
@@ -137,7 +137,7 @@ ${card}
 
 export function notFoundPage(nonce: string, what = "no card here."): string {
   return page(
-    { title: "not found · devwrapped", description: "this page does not exist.", path: "/404", noindex: true },
+    { title: "not found · devwrap", description: "this page does not exist.", path: "/404", noindex: true },
     `<main class="wrap" style="padding-top:96px"><div class="k">404</div><h1 class="h1" style="margin-top:10px">${esc(what)}</h1><p class="lede" style="margin-top:16px">make your own card: run <b>npx devwrap</b>.</p><p style="margin-top:28px"><a class="btn" href="/">back to the leaderboard</a></p></main>`,
     { nonce },
   );
