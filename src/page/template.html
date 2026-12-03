@@ -620,9 +620,10 @@ function distractors(n) {
   return res;
 }
 slide({
-  key: "guess", wait: true, ok: function () { return !!guessPick(); },
+  key: "guess", wait: !!guessPick(), ok: function () { return !!guessPick() || S.words.topPhrases.length > 0 || S.words.topWords.length > 0; },
   build: function (el, dark, ctl) {
     var g = guessPick(), w = S.words;
+    if (!g) { buildWords(el); return; }
     add(el, [rv(E("div.k", "guess first"), 100), rv(E("div.h1.mt1", g.q), 250), E("div.grow")]);
     var opts = E("div.opts");
     var res = E("div.reveal.mt3");
@@ -652,29 +653,45 @@ slide({
       add(cells, E("div.cell", E("div.px", fmt(x[0])), E("div.sm", x[1])));
     });
     add(res, cells);
-    var ph = w.topPhrases.slice(0, 4), tw = w.topWords.slice(0, 5);
-    if (ph.length || tw.length) {
-      var box = E("div.mt2");
-      if (ph.length) {
-        var pc = E("div.chips");
-        ph.forEach(function (x) { add(pc, E("span.chip", x.text.slice(0, 40), E("b", fmt(x.count)))); });
-        add(box, [E("div.k", "what you typed most"), E("div.mt1", pc)]);
-      }
-      if (tw.length) add(box, E("div.sm.mt1", "top words: " + tw.map(function (x) { return x.text.slice(0, 24); }).join(", ") + "."));
-      var lk = E("div.sm.lock.mt1"); lk.appendChild(icon("lock")); add(lk, "only on your screen. never on a card.");
-      add(box, lk);
-      add(res, box);
-    }
+    add(res, wordsBox(w));
     add(el, res);
     add(el, E("div.grow"));
   },
   card: function (c, s, k) {
     var g = guessPick(), w = s.words;
+    if (!g) return [T("how i talk to my agents", 34 * k, 500, c.th.mute), SP(30 * k), T("please, thanks and swears.", 76 * k, 620, c.th.fg, { wrap: 1 }), SP(50 * k),
+      CELLS([[fmt(w.pleaseCount), "please"], [fmt(w.thanksCount), "thanks"], [fmt(w.swearCount), plural(w.swearCount, "swear")]], k, c.th)];
     return [T(g.c, 48 * k, 520, c.th.mute, { wrap: 1 }), SP(10 * k), T(fmt(g.n), 250 * k, 400, c.th.fg, { px: 1 }), T(plural(g.n, "time") + ".", 76 * k, 620, c.th.fg), SP(70 * k),
       CELLS([[fmt(w.pleaseCount), "please"], [fmt(w.thanksCount), "thanks"], [fmt(w.swearCount), plural(w.swearCount, "swear")]], k, c.th)];
   },
-  text: function (s) { var g = guessPick(); return g.c + " " + fmt(g.n) + " times in " + s.year + ". " + fmt(s.words.pleaseCount) + " pleases. " + fmt(s.words.swearCount) + " swears."; }
+  text: function (s) { var g = guessPick(); if (!g) return "how i talked to my AI agents in " + s.year + ": " + fmt(s.words.pleaseCount) + " pleases, " + fmt(s.words.thanksCount) + " thanks, " + fmt(s.words.swearCount) + " swears."; return g.c + " " + fmt(g.n) + " times in " + s.year + ". " + fmt(s.words.pleaseCount) + " pleases. " + fmt(s.words.swearCount) + " swears."; }
 });
+
+function wordsBox(w) {
+  var ph = w.topPhrases.slice(0, 4), tw = w.topWords.slice(0, 5);
+  if (!ph.length && !tw.length) return null;
+  var box = E("div.mt2");
+  if (ph.length) {
+    var pc = E("div.chips");
+    ph.forEach(function (x) { add(pc, E("span.chip", x.text.slice(0, 40), E("b", fmt(x.count)))); });
+    add(box, [E("div.k", "what you typed most"), E("div.mt1", pc)]);
+  }
+  if (tw.length) add(box, E("div.sm.mt1", "top words: " + tw.map(function (x) { return x.text.slice(0, 24); }).join(", ") + "."));
+  var lk = E("div.sm.lock.mt1"); lk.appendChild(icon("lock")); add(lk, "only on your screen. never on a card.");
+  add(box, lk);
+  return box;
+}
+function buildWords(el) {
+  var w = S.words;
+  add(el, [rv(E("div.k", "your words"), 100), rv(E("div.h1.mt1", "how you talk to your agents."), 250), E("div.grow")]);
+  var cells = E("div.cells", { style: "--n:3" });
+  [[w.pleaseCount, "please"], [w.thanksCount, "thanks"], [w.swearCount, plural(w.swearCount, "swear")]].forEach(function (x) {
+    add(cells, E("div.cell", E("div.px", fmt(x[0])), E("div.sm", x[1])));
+  });
+  add(el, rv(cells, 500));
+  var wb = wordsBox(w); if (wb) add(el, rv(wb, 900));
+  add(el, E("div.grow"));
+}
 
 /* 5. agent race */
 function raceData() {
@@ -856,12 +873,16 @@ slide({
       s.tools.slice(0, c.sq ? 3 : 5).forEach(function (x) { it.push(PBAR(x.name, fmt(x.count), x.count / mx, k, c.th)); });
     }
     if (s.slashCommands.length) it.push(SP(36 * k), T("slash commands", 30 * k, 500, c.th.mute), SP(8 * k), T(s.slashCommands.slice(0, 4).map(function (x) { return x.name + " " + fmt(x.count); }).join("   "), 38 * k, 560, c.th.fg, { wrap: 1 }));
-    if (c.names && s.files.length && !c.sq) it.push(SP(36 * k), T("files edited most", 30 * k, 500, c.th.mute), SP(8 * k), T(s.files.slice(0, 3).map(function (x) { return x.name; }).join("   "), 38 * k, 560, c.th.fg, { wrap: 1 }));
+    if (!s.tools.length && !s.slashCommands.length && s.files.length) {
+      var fm = s.files[0].edits || 1;
+      s.files.slice(0, c.sq ? 3 : 5).forEach(function (x) { it.push(PBAR(x.name, fmt(x.edits) + " edits", x.edits / fm, k, c.th)); });
+    } else if (c.names && s.files.length && !c.sq) it.push(SP(36 * k), T("files edited most", 30 * k, 500, c.th.mute), SP(8 * k), T(s.files.slice(0, 3).map(function (x) { return x.name; }).join("   "), 38 * k, 560, c.th.fg, { wrap: 1 }));
     return it;
   },
   text: function (s) {
     if (s.tools.length) return "my AI agents ran " + s.tools[0].name + " " + fmt(s.tools[0].count) + " times in " + s.year + ".";
     if (s.slashCommands.length) return "my most used slash command in " + s.year + ": " + s.slashCommands[0].name + ".";
+    if (s.files.length) return "my AI agents edited one file " + fmt(s.files[0].edits) + " times in " + s.year + ".";
     return "my AI agents' toolbelt, " + s.year + ".";
   }
 });
@@ -1309,6 +1330,8 @@ function RECEIPT_BRIEF(c, s, k) {
   if (R.anyCost) it.push(T(usd(t.costUSD), 150 * k, 400, c.th.fg, { px: 1 }), T("API-equivalent value. not what i paid.", 34 * k, 500, c.th.mute));
   else if (R.anyTok) it.push(T(compact(t.tokensAll), 150 * k, 400, c.th.fg, { px: 1 }), T("tokens, with cache", 34 * k, 500, c.th.mute));
   if (t.cacheSavedUSD > 0) it.push(SP(20 * k), T("caching saved me " + usd(t.cacheSavedUSD) + ".", 44 * k, 600, c.th.fg));
+  var partial = s.agents.some(function (a) { return a.tokens && a.tokenWindow && a.window && (a.tokenWindow.from > a.window.from || a.tokenWindow.to < a.window.to); }) || s.gaps.some(function (g) { return g.what === "tokens"; });
+  if (partial) it.push(SP(16 * k), T("token counts cover part of the year for some agents.", 30 * k, 500, c.th.mute, { wrap: 1 }));
   return it;
 }
 function RECEIPT(c, s, k) {
@@ -1395,7 +1418,7 @@ function drawCard(cv, sl, size, names) {
 /* ================= story engine ================= */
 var slides = [];
 var ctl = {
-  answered: function () { if (cur >= 0 && slides[cur].def.wait) { slides[cur].answered = true; elapsed = 0; } },
+  answered: function () { if (cur >= 0 && slides[cur].def.wait) { slides[cur].answered = true; elapsed = 0; fitSlide(slides[cur].el); } },
   go: function (i) { go(i); },
   share: function () { openShare(); }
 };
@@ -1506,7 +1529,12 @@ document.addEventListener("keydown", function (e) {
   if (!dlg.hidden) { if (e.key === "Escape") closeShare(); return; }
   if (e.key === "ArrowRight") { e.preventDefault(); next(); }
   else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
-  else if (e.key === " " || e.code === "Space") { e.preventDefault(); setPause("user", !pauses.user); }
+  else if (e.key === " " || e.code === "Space") {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
+    setPause("user", !pauses.user);
+  }
 });
 window.addEventListener("resize", function () { if (cur >= 0) { fitSlide(slides[cur].el); fitHeroes(slides[cur].el); } });
 document.addEventListener("visibilitychange", function () { setPause("hidden", document.hidden); });
