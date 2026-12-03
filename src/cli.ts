@@ -22,8 +22,9 @@ import { fetchGitHub, isValidGitHubUser } from "./github.js";
 import { suggestGitHubUser } from "./remote.js";
 import {
   BLUE, LIME, PINK, LiveSteps, Term, bigDigits, clip, colorLevel, easeOut, gradientAt, makePaint, promptGitHub, strip,
-  promptHandle, promptPublish, shouldAskPublish,
+  GITHUB_FIELD, PUBLISH_HINT, X_FIELD, promptLine, promptPublish, shouldAskPublish,
 } from "./term.js";
+import { autoName, runPublish } from "./publish.js";
 import type { GitHubStats, Stats } from "./types.js";
 
 const VERSION = __VERSION__;
@@ -40,8 +41,10 @@ usage
 
   it scans your machine, asks once for your github username (enter to
   continue, esc to skip), then opens your wrapped in the browser.
-  last, it asks if you want to publish your card (default no). yes
-  asks for a handle and publishes counts only, never prompts.
+  last, it asks if you want to publish your card (default no). your
+  github username is your name there. it asks for it only if you
+  skipped it, then for an x username (enter to skip). it publishes
+  counts only, never prompts.
 
   vs <handle> puts your year next to <handle>'s published card: five
   rows, each side wins something. it reads their public counts only.
@@ -421,7 +424,7 @@ async function main() {
     }
     vsHandle = cleanHandle(positionals[1]);
     if (!vsHandle) {
-      process.stderr.write(`devwrap vs: "${positionals[1].slice(0, 40)}" is not a handle. use 2 to 24 characters: a to z, 0 to 9, _ and -.\n`);
+      process.stderr.write(`devwrap vs: "${positionals[1].slice(0, 40)}" is not a devwrap name. use their github username.\n`);
       process.exit(2);
     }
   }
@@ -444,7 +447,8 @@ async function main() {
   const noGh = values["no-github"];
   const flagUser = noGh ? undefined : values.github;
   const ask = interactive && !noGh && flagUser === undefined;
-  const suggestion = ask ? suggestGitHubUser() : Promise.resolve(null);
+  // Local only. Also prefills the name at publish when the github question was skipped.
+  let suggestion: Promise<{ user: string; source: string } | null> = ask ? suggestGitHubUser() : Promise.resolve(null);
 
   const state = values.demo ? null : readState();
   if (state && vsHandle === state.handle) vsHandle = null; // no duel against yourself
@@ -546,13 +550,16 @@ async function main() {
   let publish = false;
   let openSubmit = false;
   if (askPub) {
+    // Say where the card goes when the name is already known.
+    const known = autoName(state, user);
     try {
-      publish = await promptPublish(term);
+      publish = await promptPublish(term, undefined, known ? `it goes to devwrap.heedeo.com/u/${known.handle.toLowerCase()}. only counts are sent, never prompts.` : PUBLISH_HINT);
     } finally {
       term.stopKeys();
     }
     if (publish) {
-      const r = await publishFromTerminal(stats, state);
+      if (!ask) suggestion = suggestGitHubUser();
+      const r = await publishFromTerminal(stats, state, user, (await suggestion.catch(() => null))?.user ?? null);
       if (r === "cancel") out("  " + dim("not published. the get your link button in your wrapped does it later."));
       else if (r) {
         // The recap shows the real link on its share image from now on.
@@ -582,38 +589,32 @@ function duelRows(d: Duel): string[] {
 
 /**
  * Publish from the terminal: counts only, the same payload /submit shows.
- * A saved handle republishes with its token. Otherwise it asks for a handle,
- * and once more if that one is taken. Returns null when the browser should take over,
- * and "cancel" when the user pressed esc at the handle.
+ * The name is the saved card's handle, then the github username from the
+ * scan, then one question. See publish.ts. Returns null when the browser
+ * should take over, and "cancel" when nothing was published.
  */
-async function publishFromTerminal(stats: Stats, state: State | null): Promise<{ handle: string; url: string } | "cancel" | null> {
+async function publishFromTerminal(
+  stats: Stats,
+  state: State | null,
+  github: string | null,
+  suggestion: string | null,
+): Promise<{ handle: string; url: string } | "cancel" | null> {
   const payload = buildSharePayload(stats);
-  const ref = stats.duel?.handle ?? null;
-  let handle = state?.handle ?? null;
-  for (let tries = 0; tries < 2; tries++) {
-    if (!handle) {
-      handle = await promptHandle(term, "");
-      if (!handle) return "cancel";
-    }
-    out("  " + dim("publishing counts only to devwrap.heedeo.com"));
-    const r = await publishCard({ payload, handle, token: state && state.handle === handle ? state.token : null, ref });
-    if (r.ok) {
-      writeState({ v: 1, handle: r.handle, token: r.token, seenAt: state?.seenAt || Date.now() });
-      out("  " + P.fg(LIME)("✓") + "  " + bold("your devwrap is live: ") + blue(r.url.replace(/^https?:\/\//, "")));
-      out("  " + dim("friends can duel you: ") + bold(`npx devwrap vs ${r.handle}`));
-      out("  " + dim("your handle and delete token are in ~/.devwrap/state.json."));
-      return { handle: r.handle, url: r.url };
-    }
-    if (r.error === "taken" && !(state && state.handle === handle)) {
-      out("  " + dim(r.message));
-      handle = null;
-      continue;
-    }
-    out("  " + dim(r.message + " opening devwrap.heedeo.com/submit instead. nothing is sent until you press publish there."));
-    return null;
-  }
-  out("  " + dim("opening devwrap.heedeo.com/submit. nothing is sent until you press publish there."));
-  return null;
+  const r = await runPublish(
+    { state, github, suggestion, ref: stats.duel?.handle ?? null },
+    {
+      askName: (s) => promptLine(term, GITHUB_FIELD, s),
+      askX: () => promptLine(term, X_FIELD),
+      send: (o) => publishCard({ payload, ...o }),
+      note: (t) => out("  " + dim(t)),
+    },
+  );
+  if (!r.ok) return r.next === "browser" ? null : "cancel";
+  writeState({ v: 1, handle: r.handle, token: r.token, seenAt: state?.seenAt || Date.now() });
+  out("  " + P.fg(LIME)("✓") + "  " + bold("your devwrap is live: ") + blue(r.url.replace(/^https?:\/\//, "")));
+  out("  " + dim("friends can duel you: ") + bold(`npx devwrap vs ${r.handle}`));
+  out("  " + dim("your delete token is in ~/.devwrap/state.json."));
+  return { handle: r.handle, url: r.url };
 }
 
 // Put the terminal back on every exit path.

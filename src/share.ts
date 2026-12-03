@@ -4,6 +4,7 @@
 // word, a phrase, a file name, a repo or project name, a path, an email or a
 // git remote. Pure code with no Node APIs, so the CLI, the story page and the
 // Worker can all use it.
+import { isGitHubLogin, isHandle } from "./handle.js";
 import type { AgentId, Stats } from "./types.js";
 import { computeScore } from "./score.js";
 import type { AgentDays } from "./metrics.js";
@@ -147,8 +148,11 @@ export function decodeSharePayload(fragment: string): unknown {
 /**
  * The submit page URL. The data rides in the fragment (after #), which the
  * browser never sends to a server. The site reads it only in the page.
+ * The fragment is "<payload>" or "<payload>.<github username>".
  */
-export function shareUrl(payload: SharePayload, origin: string = SITE_ORIGIN, ref: string | null = null): string {
-  const q = ref && /^[a-z0-9_-]{2,24}$/.test(ref) ? `?ref=${ref}` : "";
-  return `${origin.replace(/\/+$/, "")}/submit${q}#${encodeSharePayload(payload)}`;
+export function shareUrl(payload: SharePayload, origin: string = SITE_ORIGIN, ref: string | null = null, github: string | null = null): string {
+  const q = ref && isHandle(ref) ? `?ref=${ref}` : "";
+  // The github username prefills the name on /submit. It rides after the payload, in the fragment too.
+  const gh = github && isGitHubLogin(github) ? `.${github}` : "";
+  return `${origin.replace(/\/+$/, "")}/submit${q}#${encodeSharePayload(payload)}${gh}`;
 }

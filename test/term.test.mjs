@@ -295,7 +295,9 @@ test("renderHtml fills the stats json and the share url, escaped", () => {
   const html = renderHtml(tpl, real);
   assert.ok(!html.includes("__STATS_JSON__") && !html.includes("__SHARE_URL__"));
   const url = shareUrlFor(real);
-  assert.match(url, /^https:\/\/devwrap\.heedeo\.com\/submit#[A-Za-z0-9_-]+$/);
+  // The github username from the scan rides after the payload, in the fragment.
+  assert.match(url, /^https:\/\/devwrap\.heedeo\.com\/submit#[A-Za-z0-9_-]+\.[A-Za-z0-9-]+$/);
+  assert.ok(url.endsWith("." + real.github.user.login));
   assert.ok(html.includes(`const U = "${url}";`));
   assert.ok(!html.includes("</script><b>"), "no early script end");
   assert.ok(html.includes("$&"), "dollar patterns are not expanded");

@@ -12,7 +12,8 @@ export function shareUrlFor(stats: Stats): string {
   if (stats.demo) return "";
   try {
     // After a duel, the opponent is the "invited by" handle on /submit.
-    return shareUrl(buildSharePayload(stats), undefined, stats.duel?.handle ?? null);
+    // The github username from the scan prefills the name there.
+    return shareUrl(buildSharePayload(stats), undefined, stats.duel?.handle ?? null, stats.github?.user.login ?? null);
   } catch {
     return "";
   }

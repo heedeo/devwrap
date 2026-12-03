@@ -4,7 +4,7 @@
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { HANDLE_RE } from "./net.js";
+import { isHandle } from "./handle.js";
 
 export interface State {
   v: 1;
@@ -23,7 +23,7 @@ export function statePath(home = homedir()): string {
 export function readState(home = homedir()): State | null {
   try {
     const o = JSON.parse(readFileSync(statePath(home), "utf8"));
-    if (!o || o.v !== 1 || !HANDLE_RE.test(o.handle) || !TOKEN_RE.test(o.token)) return null;
+    if (!o || o.v !== 1 || !isHandle(o.handle) || !TOKEN_RE.test(o.token)) return null;
     return { v: 1, handle: o.handle, token: o.token, seenAt: Number.isFinite(o.seenAt) && o.seenAt > 0 ? o.seenAt : 0 };
   } catch {
     return null;

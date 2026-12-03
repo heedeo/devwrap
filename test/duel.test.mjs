@@ -72,8 +72,11 @@ test("parseDuelCard: refuses anything unexpected", () => {
 });
 
 test("cleanHandle and apiOrigin", () => {
-  assert.equal(N.cleanHandle("@Ash_1"), "ash_1");
-  assert.equal(N.cleanHandle("a"), null);
+  assert.equal(N.cleanHandle("@Ash_1"), "ash_1", "an old handle still works");
+  assert.equal(N.cleanHandle("a"), "a", "a one-letter github username");
+  assert.equal(N.cleanHandle("@Octo-Cat"), "octo-cat");
+  assert.equal(N.cleanHandle("-"), null);
+  assert.equal(N.cleanHandle("a".repeat(40)), null);
   assert.equal(N.cleanHandle("ash smith"), null);
   assert.equal(N.apiOrigin({}), "https://devwrap.heedeo.com");
   assert.equal(N.apiOrigin({ DEVWRAP_API: "http://localhost:8799/" }), "http://localhost:8799");

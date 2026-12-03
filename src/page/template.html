@@ -382,15 +382,15 @@ try { normExtra(RAW); } catch (e) { S.words.typos = []; S.words.pushback = null;
    validated share payload: counts and closed-set names only. Only slides marked pub run, and every
    field a payload cannot hold is emptied here as well, so a slide that needs one hides itself. */
 var PUBMODE = RAW.mode === "published" && !GHMODE;
-var HANDLE = PUBMODE && /^[a-z0-9_-]{2,24}$/.test(Str(RAW.handle)) ? RAW.handle : "";
+var HANDLE = PUBMODE && /^[A-Za-z0-9_-]{1,39}$/.test(Str(RAW.handle)) ? RAW.handle : "";
 if (PUBMODE) pubOnly();
 /* the duel (npx devwrap vs <handle>): rows the CLI picked from bounded counts. Local recap only. */
 var DUEL = PUBMODE || GHMODE ? null : duelOf(RAW.duel);
 /* the user's own published handle: the CLI knows it after a terminal publish. On /u/:handle it is HANDLE. */
-var ME = PUBMODE ? HANDLE : (O(RAW.me) && /^[a-z0-9_-]{2,24}$/.test(Str(RAW.me.handle)) ? RAW.me.handle : "");
+var ME = PUBMODE ? HANDLE : (O(RAW.me) && /^[a-z0-9_-]{1,39}$/.test(Str(RAW.me.handle)) ? RAW.me.handle : "");
 function duelOf(d) {
   d = O(d);
-  if (!d || !/^[a-z0-9_-]{2,24}$/.test(Str(d.handle))) return null;
+  if (!d || !/^[a-z0-9_-]{1,39}$/.test(Str(d.handle))) return null;
   var W = ["you", "them", "tie"];
   var rows = A(d.rows).filter(O).map(function (r) { return { label: Str(r.label).slice(0, 24), you: Str(r.you).slice(0, 16), them: Str(r.them).slice(0, 16), win: W.indexOf(r.win) >= 0 ? r.win : "tie" }; })
     .filter(function (r) { return r.label && r.you && r.them; }).slice(0, 6);
@@ -1418,7 +1418,7 @@ function ghItem(s) {
 }
 function lbUrl() {
   var n = document.getElementById("lb"), u = n ? n.textContent.trim() : "";
-  return !S.demo && /^https:\/\/(devwrap|wrapped)\.heedeo\.com\/submit(\?ref=[a-z0-9_-]{2,24})?#[A-Za-z0-9_-]{8,}$/.test(u) ? u : "";
+  return !S.demo && /^https:\/\/(devwrap|wrapped)\.heedeo\.com\/submit(\?ref=[a-z0-9_-]{1,39})?#[A-Za-z0-9_-]{8,}(\.[A-Za-z0-9-]{1,39})?$/.test(u) ? u : "";
 }
 function sumItems(s) {
   var t = s.totals, o = [];
@@ -2043,7 +2043,7 @@ var slides = [], cur = -1, elapsed = 0, last = 0, pauses = {};
 /* a phone with file sharing: instagram is one tap away, so its button leads */
 var PHONE = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches && navigator.share && navigator.canShare);
 /* your own card, opened on your phone: /submit saved your handle in this browser */
-var OWNPHONE = (function () { try { return PHONE && PUBMODE && !!HANDLE && localStorage.getItem("dw:handle") === HANDLE; } catch (e) { return false; } })();
+var OWNPHONE = (function () { try { return PHONE && PUBMODE && !!HANDLE && localStorage.getItem("dw:handle") === HANDLE.toLowerCase(); } catch (e) { return false; } })();
 var ctl = {
   answered: function () { if (cur >= 0 && slides[cur].def.wait) { slides[cur].answered = true; elapsed = 0; fitSlide(slides[cur].el); } },
   go: function (i) { go(i); },

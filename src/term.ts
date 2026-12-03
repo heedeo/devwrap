@@ -642,30 +642,82 @@ export function publishKey(k: Key): boolean | null {
 }
 
 export const PUBLISH_QUESTION = "publish your card to devwrap.heedeo.com?";
-export const PUBLISH_HINT = "you pick a handle here. only counts are sent, never prompts.";
+export const PUBLISH_HINT = "your github username is your name there. only counts are sent, never prompts.";
 
-/** One key for the handle prompt: a to z, 0 to 9, _ and -, 24 at most. */
-export function handleKey(value: string, k: Key): { value: string; done?: "submit" | "cancel" } {
-  if (k.name === "enter") return { value, done: /^[a-z0-9_-]{2,24}$/.test(value) ? "submit" : undefined };
-  if (k.name === "esc" || k.name === "ctrl-d" || k.name === "ctrl-c") return { value, done: "cancel" };
+/** One field of a one-line question. */
+export interface LineField {
+  label: string;
+  /** Shown before the value, dim. */
+  prefix: string;
+  /** Characters a key may add. Others are dropped. */
+  allow: RegExp;
+  max: number;
+  /** True when enter may take the value. */
+  valid(v: string): boolean;
+  /** Enter on an empty value skips (resolves null) instead of waiting. */
+  optional: boolean;
+  /** The hint line under the question. */
+  hint: string;
+  /** The hint while the value is not valid yet. */
+  bad: string;
+  /** The word on the summary line. */
+  done: string;
+  /** Clean pasted text, for example a profile link. */
+  paste(text: string): string;
+}
+
+export const GITHUB_FIELD: LineField = {
+  label: "your github username",
+  prefix: "github.com/",
+  allow: /[A-Za-z0-9-]/,
+  max: 39,
+  valid: (v) => /^[A-Za-z\d](?:[A-Za-z\d]|-(?=[A-Za-z\d])){0,38}$/.test(v),
+  optional: false,
+  hint: "enter to publish. esc to skip.",
+  bad: "a to z, 0 to 9 and single hyphens.",
+  done: "github",
+  paste: pasteText,
+};
+
+export const X_FIELD: LineField = {
+  label: "x username (enter to skip)",
+  prefix: "@",
+  allow: /[A-Za-z0-9_]/,
+  max: 15,
+  valid: (v) => /^[A-Za-z0-9_]{1,15}$/.test(v),
+  optional: true,
+  hint: "shown on your card. enter to skip.",
+  bad: "a to z, 0 to 9 and _, 15 at most.",
+  done: "x",
+  paste: (t) => /(?:x|twitter)\.com\/@?([A-Za-z0-9_]{1,15})/i.exec(t)?.[1] ?? t,
+};
+
+/** One key for a one-line question. "submit" takes the value. "skip" resolves null. */
+export function lineKey(f: LineField, value: string, k: Key): { value: string; done?: "submit" | "skip" } {
+  if (k.name === "enter") {
+    if (f.valid(value)) return { value, done: "submit" };
+    return { value, done: f.optional && !value ? "skip" : undefined };
+  }
+  if (k.name === "esc" || k.name === "ctrl-d" || k.name === "ctrl-c") return { value, done: "skip" };
   if (k.name === "backspace") return { value: value.slice(0, -1) };
   if (k.name === "kill" || k.name === "word") return { value: "" };
   if ((k.name === "char" || k.name === "paste") && k.text) {
-    const add = k.text.toLowerCase().replace(/^@/, "").replace(/[^a-z0-9_-]/g, "");
-    return { value: (value + add).slice(0, 24) };
+    // A pasted profile link keeps only the name.
+    const text = k.name === "paste" ? f.paste(k.text) : k.text;
+    const add = [...text.replace(/^@/, "")].filter((c) => f.allow.test(c)).join("");
+    return { value: (value + add).slice(0, f.max) };
   }
   return { value };
 }
 
-/** Ask for a handle on one line. Enter takes a valid handle. Esc cancels (null). No answer in `timeoutMs` cancels. */
-export function promptHandle(term: Term, initial = "", timeoutMs = 120_000): Promise<string | null> {
+/** Ask one line. Resolves the value, or null on esc, on a skip or after `timeoutMs`. */
+export function promptLine(term: Term, f: LineField, initial = "", timeoutMs = 120_000): Promise<string | null> {
   const p = term.paint;
-  let value = initial.replace(/[^a-z0-9_-]/g, "").slice(0, 24);
+  let value = [...initial].filter((c) => f.allow.test(c)).join("").slice(0, f.max);
   let drawn = false;
   const draw = () => {
-    const ok = /^[a-z0-9_-]{2,24}$/.test(value);
-    const line1 = "  " + p.dim("handle  devwrap.heedeo.com/u/") + p.bold(value) + p.fg(PINK)("█");
-    const line2 = "  " + p.dim(value && !ok ? "2 to 24 characters: a to z, 0 to 9, _ and -." : "enter to publish, esc to skip.");
+    const line1 = "  " + p.bold(f.label) + "  " + p.dim(f.prefix) + p.bold(value) + p.fg(PINK)("█");
+    const line2 = "  " + p.dim(value && !f.valid(value) ? f.bad : f.hint);
     term.write((drawn ? "\x1b[2A" : "") + "\r\x1b[2K" + line1 + "\n\r\x1b[2K" + line2 + "\n");
     drawn = true;
   };
@@ -679,16 +731,20 @@ export function promptHandle(term: Term, initial = "", timeoutMs = 120_000): Pro
       term.bracketedPaste(false);
       term.stopKeys();
       term.write("\x1b[2A\r\x1b[J");
-      term.write("  " + (v ? `${p.fg(LIME)("✓")}  ${p.dim("handle".padEnd(10))}${p.bold(v)}` : `${p.dim("-")}  ${p.dim("not published")}`) + "\n");
+      term.write(
+        "  " +
+          (v ? `${p.fg(LIME)("✓")}  ${p.dim(f.done.padEnd(10))}${p.bold(f.prefix === "@" ? "@" + v : v)}` : `${p.dim("-")}  ${p.dim(f.done.padEnd(10) + "skipped")}`) +
+          "\n",
+      );
       term.showCursor();
       resolve(v);
     };
     const timer = setTimeout(() => done(null), timeoutMs);
     term.setHandler((k) => {
-      const r = handleKey(value, k);
+      const r = lineKey(f, value, k);
       value = r.value;
       if (r.done === "submit") return done(value);
-      if (r.done === "cancel") return done(null);
+      if (r.done === "skip") return done(null);
       draw();
     });
     term.startKeys();
@@ -696,14 +752,13 @@ export function promptHandle(term: Term, initial = "", timeoutMs = 120_000): Pro
 }
 
 /**
- * Ask once, default no. The CLI sends nothing: on yes it opens the submit
- * page, where the user picks a handle and presses publish. No answer in
- * `timeoutMs` counts as no.
+ * Ask once, default no. Nothing is sent on no. No answer in `timeoutMs`
+ * counts as no. `hint` replaces the default line under the question.
  */
-export function promptPublish(term: Term, timeoutMs = 60_000): Promise<boolean> {
+export function promptPublish(term: Term, timeoutMs = 60_000, hint = PUBLISH_HINT): Promise<boolean> {
   const p = term.paint;
   term.write("  " + p.bold(PUBLISH_QUESTION) + "\n");
-  term.write("  " + p.dim(PUBLISH_HINT) + " " + p.bold("(y/N)") + " ");
+  term.write("  " + p.dim(hint) + " " + p.bold("(y/N)") + " ");
   term.showCursor();
   return new Promise((resolve) => {
     const done = (yes: boolean) => {

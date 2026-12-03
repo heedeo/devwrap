@@ -7,13 +7,7 @@ import type { SharePayload } from "./share.js";
 import { SITE_ORIGIN } from "./share.js";
 import { parseDuelCard, type DuelCard } from "./duel.js";
 
-export const HANDLE_RE = /^[a-z0-9_-]{2,24}$/;
-
-/** A handle as typed: "@Ash" becomes "ash". null when it is not a valid handle. */
-export function cleanHandle(v: string | undefined | null): string | null {
-  const h = String(v ?? "").trim().replace(/^@/, "").toLowerCase();
-  return HANDLE_RE.test(h) ? h : null;
-}
+export { cleanHandle } from "./handle.js";
 
 /** The API origin. DEVWRAP_API may point at a local worker (http://localhost or 127.0.0.1) for testing. */
 export function apiOrigin(env: NodeJS.ProcessEnv = process.env): string {
@@ -60,20 +54,28 @@ export async function fetchSince(handle: string, token: string, since: number, o
 
 export type PublishResult =
   | { ok: true; url: string; handle: string; token: string }
-  | { ok: false; error: "taken" | "refused" | "invalid" | "rate_limited" | "network"; message: string };
+  | {
+      ok: false;
+      /** "invalid" covers a name that is not a github user. */
+      error: "taken" | "refused" | "invalid" | "rate_limited" | "network";
+      message: string;
+      /** For "taken": where to report a handle someone else claimed. */
+      report?: string;
+    };
 
 /**
  * POST /api/share from the terminal. A new handle may get a one-time challenge
  * (the Heedeo sign-up check): the second press is automatic, after 1.1 s, as on /submit.
  */
 export async function publishCard(
-  o: { payload: SharePayload; handle: string; token?: string | null; ref?: string | null },
+  o: { payload: SharePayload; handle: string; token?: string | null; ref?: string | null; x?: string | null },
   origin = apiOrigin(),
   wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
 ): Promise<PublishResult> {
   const body: Record<string, unknown> = { payload: o.payload, handle: o.handle };
   if (o.token) body.deleteToken = o.token;
-  if (o.ref && o.ref !== o.handle) body.ref = o.ref;
+  if (o.ref && o.ref.toLowerCase() !== o.handle.toLowerCase()) body.ref = o.ref;
+  if (o.x) body.x = o.x;
   const send = () => getJson(`${origin}/api/share`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }, 8000);
   let r = await send();
   const j = (x: typeof r) => (x?.body && typeof x.body === "object" ? (x.body as Record<string, unknown>) : {});
@@ -87,7 +89,10 @@ export async function publishCard(
   if (r.status === 200 && typeof b.url === "string" && typeof b.deleteToken === "string" && typeof b.handle === "string")
     return { ok: true, url: b.url, handle: b.handle, token: b.deleteToken };
   const msg = typeof b.message === "string" ? b.message.slice(0, 200) : "we could not publish this card.";
-  if (r.status === 409) return { ok: false, error: "taken", message: msg };
+  if (r.status === 409) {
+    const report = typeof b.report === "string" && /^https:\/\/github\.com\/heedeo\/devwrap\/issues\/new\?[\x21-\x7e]{1,600}$/.test(b.report) ? b.report : undefined;
+    return { ok: false, error: "taken", message: msg, ...(report ? { report } : {}) };
+  }
   if (r.status === 429) return { ok: false, error: "rate_limited", message: msg };
   if (r.status === 400) return { ok: false, error: "invalid", message: msg };
   return { ok: false, error: "refused", message: msg };
