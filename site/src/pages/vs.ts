@@ -59,21 +59,23 @@ function rows(c: DuelCard | null): string {
   return `<dl>${list.map(([k, x]) => `<div><dt>${esc(k)}</dt><dd class="px">${esc(x)}</dd></div>`).join("")}</dl>`;
 }
 
-export function vsPage(o: { card: DuelCard; archetype: string; nonce: string }): string {
+export function vsPage(o: { card: DuelCard; archetype: string; nonce: string; name?: string }): string {
   const h = o.card.handle;
+  // The name as typed, for text. URLs and the command use the lowercase handle.
+  const nm = o.name && o.name.toLowerCase() === h ? o.name : h;
   const cmd = `npx devwrap vs ${h}`;
   const body = `<main class="wrap">
 <section class="vs">
-  <div class="k">a duel from @${esc(h)}</div>
-  <h1 class="h1">@${esc(h)} wants a duel.</h1>
+  <div class="k">a duel from @${esc(nm)}</div>
+  <h1 class="h1">@${esc(nm)} wants a duel.</h1>
   <p class="lede">one command reads your agent history on your machine and puts your year next to theirs. each side wins something.</p>
   <div class="duel">
-    <div class="side them"><div class="nm">@${esc(h)}<small>${esc(o.archetype.toLowerCase())}, ${o.card.year}. self-reported.</small></div>${rows(o.card)}</div>
+    <div class="side them"><div class="nm">@${esc(nm)}<small>${esc(o.archetype.toLowerCase())}, ${o.card.year}. self-reported.</small></div>${rows(o.card)}</div>
     <div class="side you"><div class="nm">you<small>run the command to fill this side.</small></div>${rows(null)}</div>
   </div>
   <div class="cmdv"><code><i>npx</i> devwrap vs ${esc(h)}</code><button type="button" id="cpv" data-copy="${esc(cmd)}">copy</button></div>
-  <p class="vsn"><b>your prompts never leave your machine.</b> the duel needs only @${esc(h)}'s public counts. nothing is sent about you unless you publish.</p>
-  <div class="acts"><a class="btn" href="/u/${esc(h)}">watch @${esc(h)}'s year</a><a class="btn" href="/#board">see the leaderboard</a></div>
+  <p class="vsn"><b>your prompts never leave your machine.</b> the duel needs only @${esc(nm)}'s public counts. nothing is sent about you unless you publish.</p>
+  <div class="acts"><a class="btn" href="/u/${esc(h)}">watch @${esc(nm)}'s year</a></div>
 </section>
 </main>
 <script nonce="${o.nonce}">

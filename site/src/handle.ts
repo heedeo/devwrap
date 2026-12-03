@@ -1,6 +1,8 @@
-// Handle rules for the board: 2 to 24 chars of a-z, 0-9, _ and -.
+// Handle rules for the board. The patterns live in src/handle.ts, shared with the CLI.
+// A new claim must be a GitHub login. An old handle (with _) still reads and republishes.
+import { GITHUB_HANDLE, GITHUB_RULE, isHandle } from "../../src/handle";
 
-export const HANDLE = /^[a-z0-9_-]{2,24}$/;
+export { GITHUB_HANDLE, isHandle };
 export const X_HANDLE = /^[A-Za-z0-9_]{1,15}$/;
 
 // Routes and names nobody may claim.
@@ -24,10 +26,22 @@ function blocked(handle: string): boolean {
   return plain.split(/[_-]+/).some((w) => WORDS.has(w)) || WORDS.has(joined);
 }
 
-/** Returns an error sentence, or null when the handle is fine. */
-export function handleError(h: unknown): string | null {
-  if (typeof h !== "string" || !HANDLE.test(h)) return "use 2 to 24 characters: a to z, 0 to 9, _ and -.";
-  if (RESERVED.has(h)) return "that handle is reserved. pick another.";
-  if (blocked(h)) return "pick another handle.";
+/** The shape check for any request. Lowercase input. Old handles pass, so their owners can republish. */
+export function handleShapeError(h: unknown): string | null {
+  return isHandle(h) ? null : GITHUB_RULE;
+}
+
+/** The full check for a new claim: a GitHub login, not reserved, not blocked. Lowercase input. */
+export function claimError(h: unknown): string | null {
+  if (typeof h !== "string" || !GITHUB_HANDLE.test(h)) return GITHUB_RULE;
+  if (RESERVED.has(h)) return "that name is reserved on devwrap.";
+  if (blocked(h)) return "that name is not allowed on devwrap.";
   return null;
+}
+
+/** Where to report a handle that someone else took. A prefilled GitHub issue. */
+export function reportUrl(display: string): string {
+  const title = `handle report: @${display}`;
+  const body = `@${display} is on devwrap, but it is not me.\n\nmy github profile: https://github.com/${display}\n`;
+  return `https://github.com/heedeo/devwrap/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
 }

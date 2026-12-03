@@ -10,7 +10,8 @@ import { parseBounds, scorePublish, type Bounds } from "./integrity";
 import { duelCard } from "./duel";
 import { heedeoOn, type Env } from "./env";
 import { allow, b64url, checkChallenge, ipKey, makeChallenge, newToken, same, sha256 } from "./guard";
-import { HANDLE } from "./handle";
+import { claimError, isHandle, reportUrl } from "./handle";
+import { githubUser } from "./ghuser";
 import { checkSignup } from "./heedeo";
 import { FAVICON, ORIGIN, serverErrorPage } from "./html";
 import { homeCard, profileCard } from "./og";
@@ -127,12 +128,21 @@ async function publish(req: Request, env: Env): Promise<Response> {
   const owner = await handleOwner(env, r.handle);
   if (owner) {
     // Republish: only the holder of the delete token may replace the card.
-    if (!r.deleteToken || !same(await sha256(r.deleteToken), owner.token_hash))
-      return json(409, { error: "taken", message: "that handle is taken. pick another." });
+    if (!r.deleteToken || !same(await sha256(r.deleteToken), owner.token_hash)) return taken(r.display);
     const scored = r.payload.days ? scorePublish(r.payload, await storedDays(env, r.handle, r.payload.year), bounds(env), nowMs) : null;
     await saveEntry(env, r.payload, r.handle, r.x, null, { scored, ipHash: null, ref, nowMs });
     return json(200, { url: `${ORIGIN}/u/${r.handle}`, handle: r.handle, deleteToken: r.deleteToken });
   }
+
+  // A new claim must be a GitHub username that exists. Only a clear "no" from
+  // GitHub refuses it: when GitHub is down or rate limited, the publish goes ahead.
+  const cerr = claimError(r.handle);
+  if (cerr) return json(400, { error: "invalid", message: cerr });
+  const gh = await githubUser(env, r.handle, nowMs);
+  if (gh.found === false)
+    return json(400, { error: "no_github_user", message: `there is no github user @${r.display}. use your github username.` });
+  // Show the name as typed, or as GitHub spells it when the letters match.
+  const display = gh.found ? gh.login : r.display;
 
   // A new handle is a sign-up: run the Heedeo check.
   const secret = env.HEEDEO_SECRET_KEY ?? "";
@@ -146,12 +156,21 @@ async function publish(req: Request, env: Env): Promise<Response> {
   const token = newToken();
   try {
     const scored = r.payload.days ? scorePublish(r.payload, null, bounds(env), nowMs) : null;
-    await saveEntry(env, r.payload, r.handle, r.x, await sha256(token), { scored, ipHash: ip, ref, nowMs });
+    await saveEntry(env, r.payload, r.handle, r.x, await sha256(token), { scored, ipHash: ip, ref, nowMs, display });
   } catch (e) {
-    if (String(e).includes("UNIQUE")) return json(409, { error: "taken", message: "that handle is taken. pick another." });
+    if (String(e).includes("UNIQUE")) return taken(r.display);
     throw e;
   }
-  return json(200, { url: `${ORIGIN}/u/${r.handle}`, handle: r.handle, deleteToken: token });
+  return json(200, { url: `${ORIGIN}/u/${r.handle}`, handle: r.handle, display, deleteToken: token });
+}
+
+/** 409 for a handle that has an owner. 0.4.0 CLIs read 409 as "taken" and cut the message at 200 characters. */
+function taken(display: string): Response {
+  return json(409, {
+    error: "taken",
+    message: `@${display} is already on devwrap. if it is you, publish from the computer you used first. if it is not you, report it.`,
+    report: reportUrl(display),
+  });
 }
 
 /** GET /api/vs/:handle: the public duel card, counts only. Each call counts as one duel against the handle, once per IP per day. */
@@ -182,7 +201,7 @@ async function unpublish(req: Request, env: Env, handle: string): Promise<Respon
   if (!(await allow(env, "pub10m:" + ip, 600, 8))) return json(429, { error: "rate_limited", message: "too many tries. wait a few minutes." });
   const auth = req.headers.get("authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!HANDLE.test(handle) || !token) return json(400, { error: "bad_request", message: "send the handle and the delete token." });
+  if (!isHandle(handle) || !token) return json(400, { error: "bad_request", message: "send the handle and the delete token." });
   const owner = await handleOwner(env, handle);
   if (!owner) return json(404, { error: "not_found", message: "no card with that handle." });
   if (!same(await sha256(token), owner.token_hash)) return json(403, { error: "forbidden", message: "that token does not match." });
@@ -269,9 +288,9 @@ export default {
         if (path === "/llms.txt") return textResponse(llmsTxt(await agentPages(req, env, ctx)), head, undefined, "public, max-age=600");
         if (path === "/llms-full.txt") return textResponse(llmsFullTxt(await agentPages(req, env, ctx)), head, undefined, "public, max-age=600");
         if (path === "/api/leaderboard.json") return leaderboardRoute(req, env, ctx);
-        const vs = path.match(/^\/api\/vs\/([a-z0-9_-]{2,24})$/);
+        const vs = path.match(/^\/api\/vs\/([a-z0-9_-]{1,39})$/);
         if (vs) return vsRoute(req, env, vs[1]);
-        const since = path.match(/^\/api\/since\/([a-z0-9_-]{2,24})$/);
+        const since = path.match(/^\/api\/since\/([a-z0-9_-]{1,39})$/);
         if (since) return sinceRoute(req, env, since[1], url);
         if (path === "/apple-touch-icon.png" || path === "/apple-touch-icon-precomposed.png") return asset(TOUCH_ICON, "image/png", 86400);
         if (path === "/index.md" || (path === "/" && wantsMarkdown(req))) {
@@ -299,13 +318,16 @@ export default {
           const script = heedeoOn(env) ? `${origin}/i.js?key=${encodeURIComponent(env.HEEDEO_PUBLIC_KEY!)}` : null;
           return html(submitPage({ nonce: n, heedeoScript: script }), n, 200, { "referrer-policy": "no-referrer" }, script ? origin : "");
         }
-        const uvs = path.match(/^\/u\/([a-z0-9_-]{2,24})\/vs\/?$/);
+        // GitHub names are shared as typed: /u/Octo-Cat goes to /u/octo-cat.
+        const up = path.match(/^\/u\/([A-Za-z0-9_-]{1,39})(\/vs)?\/?$/);
+        if (up && /[A-Z]/.test(up[1])) return Response.redirect(new URL(`/u/${up[1].toLowerCase()}${up[2] ?? ""}`, url).toString(), 301);
+        const uvs = path.match(/^\/u\/([a-z0-9_-]{1,39})\/vs\/?$/);
         if (uvs) {
           const e = await getEntry(env, uvs[1]);
           if (!e || (e.payload.demo && env.ALLOW_DEMO !== "1")) return html(notFoundPage(n), n, 404);
-          return html(vsPage({ card: duelCard(e), archetype: e.payload.archetype.name, nonce: n }), n, 200, { "cache-control": "public, max-age=60" });
+          return html(vsPage({ card: duelCard(e), archetype: e.payload.archetype.name, nonce: n, name: e.display }), n, 200, { "cache-control": "public, max-age=60" });
         }
-        const u = path.match(/^\/u\/([a-z0-9_-]{2,24})\/?$/);
+        const u = path.match(/^\/u\/([a-z0-9_-]{1,39})\/?$/);
         if (u) {
           const y = Number(url.searchParams.get("year")) || undefined;
           const e = await getEntry(env, u[1], y);
@@ -323,11 +345,11 @@ export default {
           return html(profileStoryHtml(po) ?? profilePage(po), n, 200, { "cache-control": "public, max-age=60", vary: "Accept" });
         }
         if (path === "/og/home.png") return cachedPng(req, ctx, 86400, homeCard);
-        const og = path.match(/^\/og\/([a-z0-9_-]{2,24})\.png$/);
+        const og = path.match(/^\/og\/([a-z0-9_-]{1,39})\.png$/);
         if (og) {
           const e = await getEntry(env, og[1]);
           if (!e) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
-          return cachedPng(req, ctx, 3600, () => profileCard(e.handle, e.payload), `${e.year}.${e.updated_at}`);
+          return cachedPng(req, ctx, 3600, () => profileCard(e.display || e.handle, e.payload), `${e.year}.${e.updated_at}`);
         }
         // pSEO pages, cached 10 minutes like the snapshot behind them.
         const HUB = { "cache-control": "public, max-age=600" };

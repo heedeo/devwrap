@@ -146,7 +146,7 @@ export function homePage(o: { rows: Row[]; total: number; withheld: number; whic
       const [v] = metric(o.which, r);
       const label = r.rank_label ?? String(i + 1);
       return `<tr><td class="rk${/top/.test(label) ? " band" : ""}">${esc(label)}</td>
-<td class="hd"><a href="/u/${esc(r.handle)}">${esc(r.handle)}</a><small>${esc(r.archetype_name.toLowerCase())}</small></td>
+<td class="hd"><a href="/u/${esc(r.handle)}">${esc(r.display || r.handle)}</a><small>${esc(r.archetype_name.toLowerCase())}</small></td>
 <td class="ar ar-col">${esc(r.archetype_name.toLowerCase())}</td>
 <td class="tk tk-col">${esc(tokenBand(r.tokens))}</td>
 <td class="sc"><span class="px">${esc(v)}</span>${o.which === "days" ? "" : `<small>${fmt(r.active_days)} active days</small>`}</td></tr>`;

@@ -190,21 +190,30 @@ export function socialHtml(o: { e: Entry; recruits?: number; crew?: CrewRow[] },
 
 const SRT_CSS = `.srt{display:inline-block;border:1px solid #c9cad6;padding:0 7px;font-size:12px;font-weight:540;color:#585c76;margin-left:4px;vertical-align:1px;white-space:nowrap}`;
 
+/** The name line: the handle as typed, its GitHub profile for new cards, and the x handle. */
+function whoLine(e: Entry): string {
+  const name = esc(e.display || e.handle);
+  const gh = e.github ? ` · <a href="https://github.com/${esc(e.handle)}" rel="noopener">github.com/${name}</a>` : "";
+  const x = e.x_handle ? ` · <a href="https://x.com/${esc(e.x_handle)}" rel="noopener">@${esc(e.x_handle)}</a>` : "";
+  return name + gh + x;
+}
+
 export function profilePage(o: { e: Entry; rank: Rank; nonce: string; snap?: Snapshot; recruits?: number; crew?: CrewRow[] }): string {
   const { e } = o;
   const p = e.payload;
   const handle = esc(e.handle);
+  const name = esc(e.display || e.handle);
   const stats = cardStats(p);
   const v = verdictOf(p.bot.score);
   const url = `${ORIGIN}/u/${encodeURIComponent(e.handle)}`;
   const xText = `my ${p.year} devwrap score is ${p.score.total}. ${p.score.tier}, ${p.archetype.name.toLowerCase()}. what's yours? npx devwrap`;
   const xHref = `https://x.com/intent/post?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(url)}`;
 
-  const card = `<article class="card" aria-label="${handle}'s devwrap card">
+  const card = `<article class="card" aria-label="${name}'s devwrap card">
   <div class="art blue"><div class="tag">${MARK}<b>heedeo</b><span>· wrapped ${p.year}</span></div><div class="pic">${artSvg(p.archetype.id)}</div></div>
   <div class="fb">
     <div class="stamp" style="--fs:${v === "challenge" ? "15px" : "22px"}" aria-label="heedeo verdict ${v}"><div><b>${v}</b><small>heedeo verdict</small></div></div>
-    <div class="k">${handle}'s ${p.year} archetype</div>
+    <div class="k">${name}'s ${p.year} archetype</div>
     <div class="name">${esc(p.archetype.name)}</div>
     <div class="ship">shipped as ${esc(p.shipped.title)}.</div>
     <div class="strip"><span class="px">${p.score.total}<small>/100</small></span><div class="tl"><b>${esc(p.score.tier)}</b><span>devwrap score</span></div></div>
@@ -233,9 +242,9 @@ export function profilePage(o: { e: Entry; rank: Rank; nonce: string; snap?: Sna
   const body = `<main class="wrap pf">
 ${card}
 <section class="side">
-  <div class="k">${handle}${e.x_handle ? ` · <a href="https://x.com/${esc(e.x_handle)}" rel="noopener">@${esc(e.x_handle)}</a>` : ""}</div>
-  <h1 class="h2">${handle}'s ${p.year}: ${p.score.total} points, ${esc(p.score.tier)}.</h1>
-  <p class="sum">${esc(profileSentence(e.handle, p))}</p>
+  <div class="k">${whoLine(e)}</div>
+  <h1 class="h2">${name}'s ${p.year}: ${p.score.total} points, ${esc(p.score.tier)}.</h1>
+  <p class="sum">${esc(profileSentence(e.display || e.handle, p))}</p>
   <p class="rank">${rankLine(e, o.rank)}</p>
   <div class="parts">${parts}</div>
   <div class="facts">${facts.map(([n, l]) => `<div><div class="px">${esc(n)}</div><div class="sm">${esc(l)}</div></div>`).join("")}</div>
@@ -243,7 +252,7 @@ ${card}
   ${compare(p, o.snap)}
   ${socialHtml(o, { h2: "sub", note: "note", list: "cmp" })}
   ${explore(p, o.snap)}
-  <div class="acts"><a class="btn solid" href="${esc(xHref)}" target="_blank" rel="noopener">post on x</a><a class="btn" href="/u/${handle}/vs">duel ${handle}</a><a class="btn" href="/#board">see the board</a></div>
+  <div class="acts"><a class="btn solid" href="${esc(xHref)}" target="_blank" rel="noopener">post on x</a><a class="btn" href="/u/${handle}/vs">duel ${name}</a></div>
   <div class="make">make yours: <b>npx devwrap</b>. it runs on your machine. 0 bytes sent unless you publish or duel.</div>
   <figure class="shot"><img src="/og/${encodeURIComponent(e.handle)}.png?v=${e.updated_at.toString(36)}" width="1200" height="630" loading="lazy" decoding="async" alt="${handle}'s devwrap ${p.year} card: ${esc(p.archetype.name.toLowerCase())}, score ${p.score.total}, ${esc(p.score.tier)}"><figcaption>the share card. <a href="/og/${encodeURIComponent(e.handle)}.png" download="${handle}-devwrap-${p.year}.png">download it</a>.</figcaption></figure>
 </section>
@@ -356,6 +365,7 @@ export function profileStoryHtml(o: { e: Entry; rank: Rank; nonce: string; snap?
   const { e } = o;
   const p = e.payload;
   const handle = esc(e.handle);
+  const name = esc(e.display || e.handle);
   const url = `${ORIGIN}/u/${encodeURIComponent(e.handle)}`;
   const img = `${ORIGIN}/og/${encodeURIComponent(e.handle)}.png?v=${e.updated_at.toString(36)}`;
   const xText = `my ${p.year} devwrap score is ${p.score.total}. ${p.score.tier}, ${p.archetype.name.toLowerCase()}. what's yours? npx devwrap`;
@@ -379,17 +389,17 @@ export function profileStoryHtml(o: { e: Entry; rank: Rank; nonce: string; snap?
   const cmp = compareRows(p, o.snap);
   const links = exploreLinks(p, o.snap);
 
-  const after = `<a class="dwp-more" href="#about">more about ${handle}'s devwrap ${DOWN}</a>
+  const after = `<a class="dwp-more" href="#about">more about ${name}'s devwrap ${DOWN}</a>
 <section class="dwp" id="about" aria-labelledby="dwp-h">
 <div class="dwp-w">
   <div class="dwp-top">
     <div>
-      <div class="dwp-k">${handle}${e.x_handle ? ` · <a href="https://x.com/${esc(e.x_handle)}" rel="noopener">@${esc(e.x_handle)}</a>` : ""}</div>
-      <h1 class="dwp-h1" id="dwp-h">${handle}'s ${p.year}: ${p.score.total} points, ${esc(p.score.tier)}.</h1>
-      <p class="dwp-sum">${esc(profileSentence(e.handle, p))}</p>
+      <div class="dwp-k">${whoLine(e)}</div>
+      <h1 class="dwp-h1" id="dwp-h">${name}'s ${p.year}: ${p.score.total} points, ${esc(p.score.tier)}.</h1>
+      <p class="dwp-sum">${esc(profileSentence(e.display || e.handle, p))}</p>
       <p class="dwp-rank">${rankLine(e, o.rank)}</p>
       ${agents ? `<p class="dwp-rank">with ${esc(agents)}${p.topModels.length ? `. top models: ${esc(p.topModels.join(", "))}` : ""}.</p>` : ""}
-      <div class="dwp-acts"><button class="dwp-b solid" type="button" data-dwp-copy="${esc(url)}">copy link</button><a class="dwp-b" href="${esc(xHref)}" target="_blank" rel="noopener">post on x</a><a class="dwp-b" href="/u/${handle}/vs">duel ${handle}</a><a class="dwp-b" href="/#board">see the leaderboard</a></div>
+      <div class="dwp-acts"><button class="dwp-b solid" type="button" data-dwp-copy="${esc(url)}">copy link</button><a class="dwp-b" href="${esc(xHref)}" target="_blank" rel="noopener">post on x</a><a class="dwp-b" href="/u/${handle}/vs">duel ${name}</a></div>
     </div>
     <figure class="dwp-shot"><img src="${esc(img.slice(ORIGIN.length))}" width="1200" height="630" loading="lazy" decoding="async" alt="${handle}'s devwrap ${p.year} card: ${esc(p.archetype.name.toLowerCase())}, score ${p.score.total}, ${esc(p.score.tier)}"><figcaption>the share card. <a href="/og/${encodeURIComponent(e.handle)}.png" download="${handle}-devwrap-${p.year}.png">download it</a>.</figcaption></figure>
   </div>
@@ -410,7 +420,7 @@ export function profileStoryHtml(o: { e: Entry; rank: Rank; nonce: string; snap?
 
   const ld = `<script type="application/ld+json" nonce="${o.nonce}">${JSON.stringify(profileLd(e)).replace(/</g, "\\u003c")}</script>`;
   return storyHtml({
-    stats: publishedStats(p, e.handle),
+    stats: publishedStats(p, e.display || e.handle),
     nonce: o.nonce,
     head: storyHead(
       {

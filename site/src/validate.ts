@@ -7,12 +7,16 @@ import {
   type SharePayload,
 } from "../../src/share";
 import type { AgentDays, DayRow } from "../../src/metrics";
-import { HANDLE, X_HANDLE, handleError } from "./handle";
+import { X_HANDLE, handleShapeError, isHandle } from "./handle";
 
 export interface ShareRequest {
   payload: SharePayload;
+  /** Lowercased. The key for every lookup. */
   handle: string;
-  x: string | null;
+  /** The handle as typed, without "@". Shown on the card. Same letters as `handle`. */
+  display: string;
+  /** undefined: not sent, so a republish keeps the stored x. null: clear it. */
+  x: string | null | undefined;
   deleteToken: string | null;
   heedeoToken: string | null;
   challenge: string | null;
@@ -200,19 +204,25 @@ export type Parsed = { ok: true; value: ShareRequest } | { ok: false; error: str
 export function parseShareRequest(body: unknown, nowYear: number): Parsed {
   try {
     const o = obj(body, "body", ["payload", "handle"], ["x", "deleteToken", "heedeoToken", "challenge", "ref"]);
-    const herr = handleError(o.handle);
+    if (typeof o.handle !== "string") fail("handle: must be a string");
+    const display = (o.handle as string).trim().replace(/^@/, "");
+    const handle = display.toLowerCase();
+    const herr = handleShapeError(handle);
     if (herr) fail("handle: " + herr);
-    const x = optString(typeof o.x === "string" ? o.x.replace(/^@/, "") : o.x, "x", X_HANDLE);
+    const x = o.x === undefined ? undefined : optString(typeof o.x === "string" ? o.x.trim().replace(/^@/, "") : o.x, "x", X_HANDLE);
+    const ref = typeof o.ref === "string" ? o.ref.trim().replace(/^@/, "").toLowerCase() : o.ref;
+    if (ref !== undefined && ref !== null && ref !== "" && !isHandle(ref)) fail("ref is not valid");
     return {
       ok: true,
       value: {
         payload: validatePayload(o.payload, nowYear),
-        handle: o.handle as string,
+        handle,
+        display,
         x,
         deleteToken: optString(o.deleteToken, "deleteToken", TOKEN),
         heedeoToken: optString(o.heedeoToken, "heedeoToken", HEEDEO_TOKEN),
         challenge: optString(o.challenge, "challenge", CHALLENGE),
-        ref: optString(typeof o.ref === "string" ? o.ref.trim().replace(/^@/, "").toLowerCase() : o.ref, "ref", HANDLE),
+        ref: typeof ref === "string" && ref ? ref : null,
       },
     };
   } catch (e) {

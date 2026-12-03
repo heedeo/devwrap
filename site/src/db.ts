@@ -16,6 +16,8 @@ export const DEFAULT_BOARD: Board = "days";
 
 export interface Row {
   handle: string;
+  /** The handle as typed. Equals handle for old cards. */
+  display?: string;
   year: number;
   score: number;
   tier: string;
@@ -36,6 +38,9 @@ export interface Row {
 export interface Entry extends Row {
   payload: SharePayload;
   x_handle: string | null;
+  display: string;
+  /** 1 when the handle was claimed as a GitHub username. */
+  github: number;
   updated_at: number;
   created_at: number;
   has_days: number;
@@ -44,6 +49,22 @@ export interface Entry extends Row {
   longest_session: number;
   week_key: number;
 }
+
+/**
+ * Migration 0004 adds handles.display and handles.github. Until it runs on a
+ * database, queries fall back to the handle and 0, so a deploy before the
+ * migration keeps every page working. A yes is kept for the isolate.
+ */
+let meta = false;
+export async function hasMeta(env: Env): Promise<boolean> {
+  if (meta) return true;
+  meta = await env.DB.prepare("SELECT display, github FROM handles LIMIT 0")
+    .all()
+    .then(() => true, () => false);
+  return meta;
+}
+const metaCols = async (env: Env, h: string) =>
+  (await hasMeta(env)) ? `COALESCE(${h}.display, ${h}.handle) AS display, ${h}.github AS github` : `${h}.handle AS display, 0 AS github`;
 
 const demoOk = (env: Env) => (env.ALLOW_DEMO === "1" ? 1 : 0);
 const DAY_MS = 86_400_000;
@@ -69,9 +90,10 @@ const ORDER: Record<Board, string> = {
 /** The top 100 clean rows, with their rank labels, the count of clean rows and the count withheld as suspect. */
 export async function board(env: Env, which: Board, year: number, nowMs = Date.now()): Promise<{ rows: Row[]; total: number; withheld: number }> {
   const wk = thisWeek(nowMs);
+  const disp = (await hasMeta(env)) ? "(SELECT COALESCE(h.display, h.handle) FROM handles h WHERE h.handle = entries.handle)" : "handle";
   const [list, counts] = await env.DB.batch<Row & { c?: number; w?: number }>([
     env.DB.prepare(
-      `SELECT ${ROW_COLS}, CASE WHEN week_key = ?4 THEN week_days ELSE 0 END AS wd FROM entries
+      `SELECT ${ROW_COLS}, ${disp} AS display, CASE WHEN week_key = ?4 THEN week_days ELSE 0 END AS wd FROM entries
        WHERE year = ?1 AND demo <= ?2 AND ${CLEAN} ${which === "week" ? "AND week_key = ?4 AND week_days > 0" : ""}
        ORDER BY ${ORDER[which]} LIMIT 100`,
     ).bind(year, demoOk(env), nowMs - WAIT_MS, wk),
@@ -93,7 +115,7 @@ const ENTRY_COLS = `e.handle, e.year, e.score, e.tier, e.archetype_id, e.archety
 
 export async function getEntry(env: Env, handle: string, year?: number): Promise<Entry | null> {
   const r = await env.DB.prepare(
-    `SELECT ${ENTRY_COLS} FROM entries e JOIN handles h ON h.handle = e.handle
+    `SELECT ${ENTRY_COLS}, ${await metaCols(env, "h")} FROM entries e JOIN handles h ON h.handle = e.handle
      WHERE e.handle = ?1 ${year ? "AND e.year = ?2" : ""} ORDER BY e.year DESC LIMIT 1`,
   )
     .bind(...(year ? [handle, year] : [handle]))
@@ -155,13 +177,15 @@ export interface SaveExtra {
   /** The inviter. Recorded on a new handle only; a duel row is added on every publish. */
   ref: string | null;
   nowMs: number;
+  /** The handle as typed. Stored on a new handle only. */
+  display?: string;
 }
 
 export async function saveEntry(
   env: Env,
   p: SharePayload,
   handle: string,
-  x: string | null,
+  x: string | null | undefined, // undefined keeps the stored x on a republish
   tokenHash: string | null, // set when the handle is new
   extra: SaveExtra = { scored: null, ipHash: null, ref: null, nowMs: Date.now() },
 ): Promise<void> {
@@ -169,12 +193,18 @@ export async function saveEntry(
   const ref = extra.ref && extra.ref !== handle ? extra.ref : null;
   const stmts: D1PreparedStatement[] = [];
   if (tokenHash) {
+    // A new claim is a GitHub username: keep it as typed and mark it.
+    const display = extra.display && extra.display.toLowerCase() === handle ? extra.display : null;
     stmts.push(
-      env.DB.prepare("INSERT INTO handles (handle, token_hash, x_handle, created_at, ip_hash, referred_by) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(
-        handle, tokenHash, x, now, extra.ipHash, ref,
-      ),
+      (await hasMeta(env))
+        ? env.DB.prepare(
+            "INSERT INTO handles (handle, token_hash, x_handle, created_at, ip_hash, referred_by, display, github) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 1)",
+          ).bind(handle, tokenHash, x ?? null, now, extra.ipHash, ref, display)
+        : env.DB.prepare("INSERT INTO handles (handle, token_hash, x_handle, created_at, ip_hash, referred_by) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(
+            handle, tokenHash, x ?? null, now, extra.ipHash, ref,
+          ),
     );
-  } else {
+  } else if (x !== undefined) {
     stmts.push(env.DB.prepare("UPDATE handles SET x_handle = ?2 WHERE handle = ?1").bind(handle, x));
   }
   // The days live in their own column. The stored payload never holds them.
