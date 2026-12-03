@@ -4,7 +4,7 @@ import type { Env } from "../env";
 import { esc, page } from "../html";
 
 type Html = (body: string, n: string, status?: number) => Response;
-type CachedPng = (req: Request, ctx: ExecutionContext, maxAge: number, make: () => Promise<Uint8Array | null>) => Promise<Response>;
+type CachedPng = (req: Request, ctx: ExecutionContext, maxAge: number, make: () => Promise<Uint8Array | null>, version?: string) => Promise<Response>;
 
 export async function githubRoute(_req: Request, _env: Env, user: string, n: string, html: Html): Promise<Response> {
   const body = `<main class="wrap" style="padding:96px 0 0"><div class="k">github.com/${esc(user)}</div>

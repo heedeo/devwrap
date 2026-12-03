@@ -101,7 +101,7 @@ export function validatePayload(v: unknown, nowYear: number): SharePayload {
 
   const streak = nullable(p.streak, (x) => {
     const o = obj(x, "payload.streak", ["days"]);
-    return { days: int(o.days, "payload.streak.days", 0, totals.activeDays) };
+    return { days: int(o.days, "payload.streak.days", 0, CAPS.days) };
   });
   const split = nullable(p.split, (x) => ({ agentPct: int(obj(x, "payload.split", ["agentPct"]).agentPct, "payload.split.agentPct", 0, 100) }));
   const git = nullable(p.git, (x) => ({ commits: int(obj(x, "payload.git", ["commits"]).commits, "payload.git.commits", 0, CAPS.commits) }));
@@ -113,11 +113,11 @@ export function validatePayload(v: unknown, nowYear: number): SharePayload {
     const id = oneOf(o.id, `payload.agents[${i}].id`, AGENT_IDS);
     if (seen.has(id)) fail(`payload.agents[${i}].id is repeated`);
     seen.add(id);
-    return { id, prompts: int(o.prompts, `payload.agents[${i}].prompts`, 0, prompts) };
+    return { id, prompts: int(o.prompts, `payload.agents[${i}].prompts`, 0, CAPS.prompts) };
   });
-  if (agents.reduce((x, g) => x + g.prompts, 0) > prompts) fail("payload.agents prompts add up to more than the total");
 
   const r = obj(p.rage, "payload.rage", ["count", "swears"]);
+  // Rage counts typed prompts, a subset of all prompts, so it cannot exceed the total.
   const rage = { count: int(r.count, "payload.rage.count", 0, prompts), swears: int(r.swears, "payload.rage.swears", 0, CAPS.swears) };
   const b = obj(p.bot, "payload.bot", ["score", "band"]);
   const bot = { score: int(b.score, "payload.bot.score", 0, 100), band: oneOf(b.band, "payload.bot.band", BOT_BANDS) };

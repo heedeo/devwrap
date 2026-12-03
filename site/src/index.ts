@@ -59,9 +59,15 @@ export function json(status: number, body: unknown, extra: Record<string, string
 const asset = (data: ArrayBuffer | string, type: string, maxAge = 31536000) =>
   new Response(data, { headers: { "content-type": type, "cache-control": `public, max-age=${maxAge}, immutable`, "access-control-allow-origin": "*" } });
 
-async function cachedPng(req: Request, ctx: ExecutionContext, maxAge: number, make: () => Promise<Uint8Array | null>): Promise<Response> {
+/**
+ * Render a PNG once per cache key. `version` goes into the key, so a new card
+ * gets a new image. Callers check that the card exists before calling this,
+ * so a deleted card never serves a cached image.
+ */
+async function cachedPng(req: Request, ctx: ExecutionContext, maxAge: number, make: () => Promise<Uint8Array | null>, version = ""): Promise<Response> {
   const cache = caches.default;
-  const key = new Request(new URL(req.url).toString(), { method: "GET" });
+  const u = new URL(req.url);
+  const key = new Request(`${u.origin}${u.pathname}?cv=${encodeURIComponent(version)}`, { method: "GET" });
   const hit = await cache.match(key);
   if (hit) return hit;
   const bytes = await make();
@@ -166,11 +172,11 @@ export default {
         }
         if (path === "/og/home.png") return cachedPng(req, ctx, 86400, homeCard);
         const og = path.match(/^\/og\/([a-z0-9_-]{2,24})\.png$/);
-        if (og)
-          return cachedPng(req, ctx, url.searchParams.has("v") ? 31536000 : 300, async () => {
-            const e = await getEntry(env, og[1]);
-            return e ? profileCard(e.handle, e.payload) : null;
-          });
+        if (og) {
+          const e = await getEntry(env, og[1]);
+          if (!e) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
+          return cachedPng(req, ctx, 3600, () => profileCard(e.handle, e.payload), `${e.year}.${e.updated_at}`);
+        }
         if (path === "/github") {
           const user = (url.searchParams.get("u") ?? "").trim().replace(/^@/, "");
           return Response.redirect(new URL(/^[A-Za-z0-9-]{1,39}$/.test(user) ? `/github/${user}` : "/#github", url).toString(), 302);

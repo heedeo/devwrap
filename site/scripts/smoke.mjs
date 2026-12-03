@@ -120,11 +120,13 @@ console.log("republish with token: 200");
 
 // Delete: wrong token, then the right one.
 const del = (h, t) => fetch(`${base}/api/share/${h}`, { method: "DELETE", headers: { "cf-connecting-ip": nextIp(), ...(t ? { authorization: "Bearer " + t } : {}) } }).then((x) => x.status);
+assert.equal((await fetch(base + "/og/mid_dev.png")).status, 200, "og image before delete");
 assert.equal(await del("mid_dev", "y".repeat(32)), 403);
 assert.equal(await del("mid_dev", tokens.mid_dev), 200);
 assert.equal(await del("mid_dev", tokens.mid_dev), 404);
 assert.equal((await fetch(base + "/u/mid_dev")).status, 404);
-console.log("delete: wrong token 403, right token 200, again 404");
+assert.equal((await fetch(base + "/og/mid_dev.png")).status, 404, "og image is gone after delete");
+console.log("delete: wrong token 403, right token 200, again 404, og image 404");
 
 // Rate limit: 8 publish calls per 10 minutes per IP, the 9th is refused.
 const codes = [];
