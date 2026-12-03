@@ -130,7 +130,7 @@ test("site archetype pages match archetype.ts (id, name, line)", () => {
 test("story template keeps the hooks the site's /github/:user page uses", () => {
   const t = src("src/page/template.html");
   for (const h of [
-    "<title>devwrap</title>", "</head>", "<body>", "__STATS_JSON__", "__SHARE_URL__", "<script>",
+    "<title>devwrap</title>", "</head>", "<body>", "__STATS_JSON__", "__SHARE_URL__", "<script>", "<div class=\"dlg\" id=\"dlg\"",
     '<link rel="icon" href="data:,">', "url(data:font/woff2;base64,__GEIST_WOFF2__)", "url(data:font/woff2;base64,__GEIST_PIXEL_WOFF2__)",
   ]) assert.ok(t.includes(h), `template lost the hook ${h}`);
   assert.match(t, /<meta http-equiv="Content-Security-Policy"[^>]*>/);

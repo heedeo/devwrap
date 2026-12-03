@@ -26,6 +26,8 @@ export async function loadSrc(rel) {
     format: "esm",
     target: "node22",
     logLevel: "error",
+    // site pages import the story template as text, as wrangler does
+    loader: { ".html": "text" },
   });
   const mod = await import(pathToFileURL(out).href);
   cache.set(rel, mod);

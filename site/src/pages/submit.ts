@@ -31,8 +31,18 @@ form .grp + .grp{margin-top:18px}
 .msg{margin-top:14px;font-size:14px;font-weight:520;min-height:20px}
 .msg.err{color:#c0261b}
 .done .h2{font-size:30px}
-.tok{margin-top:16px;border:1px solid var(--ink);padding:12px 14px;font-size:13px;word-break:break-all;font-family:ui-monospace,Menlo,monospace}
+.sub.ok{grid-template-columns:minmax(0,1fr)}
+.sub.ok .l{display:none}
+.sub.ok .r{border-left:0;padding:44px}
+.live{margin-top:18px;display:block;border:1px solid var(--ink);background:var(--soft);padding:18px 20px;font-size:30px;font-weight:620;letter-spacing:-.03em;line-height:1.15;text-decoration:none;overflow-wrap:anywhere}
+.live:hover{background:#e3e7ff}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.tokb{margin-top:36px;border-top:1px solid var(--line);padding-top:22px;max-width:640px}
+.tokb .lb{margin-bottom:4px}
+.tokr{display:flex;margin-top:12px;border:1px solid var(--ink)}
+.tok{flex:1;min-width:0;padding:12px 14px;font-size:13px;word-break:break-all;font-family:ui-monospace,Menlo,monospace;user-select:all;-webkit-user-select:all}
+.tokr button{border-left:1px solid var(--ink);padding:0 18px;font-weight:560;background:var(--paper)}
+.tokr button:hover{background:var(--ink);color:#fff}
 .none{padding:64px 44px}
 .none .lede{max-width:560px}
 [hidden]{display:none !important}
@@ -43,6 +53,8 @@ form .grp + .grp{margin-top:18px}
   .facts > div{flex-direction:column;gap:2px}
   .facts dd{text-align:left}
   .none{padding:40px 20px}
+  .sub.ok .r{padding:28px 20px}
+  .live{font-size:22px}
 }
 `;
 
@@ -74,19 +86,24 @@ export function submitPage(o: { nonce: string; heedeoScript: string | null }): s
     </form>
     <div class="done" id="done" hidden>
       <div class="k">published</div>
-      <h2 class="h2" style="margin-top:8px">your card is live.</h2>
-      <div class="acts"><a class="btn solid" id="see" href="/">see your card</a><a class="btn" id="post" href="https://x.com/intent/post" target="_blank" rel="noopener">post on x</a></div>
-      <p class="hint" style="margin-top:22px">your delete token. you need it to update or remove the card. this browser keeps a copy.</p>
-      <div class="tok" id="tok"></div>
-      <div class="acts"><button class="btn" type="button" id="del">remove my card</button></div>
-      <div class="msg" id="dmsg" role="status" aria-live="polite"></div>
+      <h2 class="h2" style="margin-top:8px">your devwrap is live. send this link.</h2>
+      <a class="live" id="live" href="/"></a>
+      <div class="acts"><button class="btn solid" type="button" id="cpl">copy link</button><a class="btn" id="post" href="https://x.com/intent/post" target="_blank" rel="noopener">post on x</a><a class="btn" id="see" href="/">open my devwrap</a></div>
+      <div class="msg" id="lmsg" role="status" aria-live="polite"></div>
+      <div class="tokb">
+        <div class="lb">your delete token</div>
+        <p class="hint">keep it private. it is the only way to update or remove your card. this browser keeps a copy.</p>
+        <div class="tokr"><code class="tok" id="tok"></code><button type="button" id="cpt">copy</button></div>
+        <div class="acts"><button class="btn" type="button" id="del">remove my card</button></div>
+        <div class="msg" id="dmsg" role="status" aria-live="polite"></div>
+      </div>
     </div>
   </div>
 </section>
 <section class="sub none" id="empty" hidden style="display:block">
   <div class="k">publish your card</div>
   <h1 class="h2" style="margin-top:10px">nothing to publish here.</h1>
-  <p class="lede" style="margin-top:14px">run <b>npx devwrap</b>, then press share and publish in your recap, or run <b>npx devwrap --share</b>. that opens this page with your card.</p>
+  <p class="lede" style="margin-top:14px">run <b>npx devwrap</b>, then press <b>get your link</b> on the last slide of your recap, or answer y when the terminal asks to publish. that opens this page with your card.</p>
   <div class="acts" style="margin-top:24px"><a class="btn" href="/">back to the leaderboard</a></div>
 </section>
 </main>`;
@@ -150,12 +167,18 @@ $("f").addEventListener("submit",function(e){e.preventDefault();
     say(j.message||"we could not publish this card.",true);
   }).catch(function(){G.disabled=false;say("network error. try again.",true)});
 });
-function done(j){$("f").hidden=true;$("done").hidden=false;$("see").href="/u/"+encodeURIComponent(j.handle);$("tok").textContent=j.deleteToken;
-  var txt="my "+P.year+" devwrap score is "+P.score.total+". "+P.score.tier+", "+P.archetype.name.toLowerCase()+". what's yours? npx devwrap";
+function copy(v,btn,msg,okText){var l=btn.textContent;function ok(){btn.textContent="copied";msg.textContent=okText;setTimeout(function(){btn.textContent=l},1600)}
+  function fb(){var a=document.createElement("textarea");a.value=v;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;opacity:0";document.body.appendChild(a);a.select();var k=false;try{k=document.execCommand("copy")}catch(_){}a.remove();if(k)ok();else msg.textContent="could not copy. select it by hand."}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(ok,fb);else fb()}
+function done(j){$("f").hidden=true;$("done").hidden=false;$("view").classList.add("ok");window.scrollTo(0,0);
+  var path="/u/"+encodeURIComponent(j.handle);$("see").href=path;$("live").href=path;$("live").textContent=String(j.url).split("://").pop();$("tok").textContent=j.deleteToken;
+  $("cpl").onclick=function(){copy(j.url,$("cpl"),$("lmsg"),"link copied. paste it anywhere.")};
+  $("cpt").onclick=function(){copy(j.deleteToken,$("cpt"),$("dmsg"),"token copied. keep it somewhere safe.")};
+  var txt="my "+P.year+" devwrap: score "+P.score.total+", "+P.score.tier+", "+P.archetype.name.toLowerCase()+". watch my year, then make yours: npx devwrap";
   $("post").href="https://x.com/intent/post?text="+encodeURIComponent(txt)+"&url="+encodeURIComponent(j.url);
   $("del").onclick=function(){if(!confirm("remove your card and free the handle?"))return;
     fetch("/api/share/"+encodeURIComponent(j.handle),{method:"DELETE",headers:{authorization:"Bearer "+j.deleteToken}}).then(function(r){
-      if(r.status===200){ls("dw:token:"+j.handle,null);$("dmsg").textContent="removed.";$("del").disabled=true;$("see").hidden=true}
+      if(r.status===200){ls("dw:token:"+j.handle,null);$("dmsg").textContent="removed.";$("del").disabled=true;$("see").hidden=true;$("live").removeAttribute("href");$("cpl").disabled=true}
       else $("dmsg").textContent="could not remove it. try again.";});};
 }
 })();

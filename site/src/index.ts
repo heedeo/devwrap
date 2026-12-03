@@ -11,7 +11,7 @@ import { FAVICON, ORIGIN, serverErrorPage } from "./html";
 import { homeCard, profileCard } from "./og";
 import { homePage } from "./pages/home";
 import { githubRoute, githubOgRoute } from "./pages/github";
-import { notFoundPage, profilePage } from "./pages/profile";
+import { notFoundPage, profilePage, profileStoryHtml } from "./pages/profile";
 import { submitPage } from "./pages/submit";
 import { loadStars } from "./stars";
 import { parseShareRequest } from "./validate";
@@ -255,7 +255,9 @@ export default {
             return markdownResponse(profileMd(e.handle, e.payload, await rankOf(env, e)), { canonical, head, cache: "public, max-age=60" });
           }
           if (!e) return html(notFoundPage(n), n, 404, { vary: "Accept" });
-          return html(profilePage({ e, rank: await rankOf(env, e), nonce: n, snap: await snapshot(req, env, ctx) }), n, 200, { "cache-control": "public, max-age=60", vary: "Accept" });
+          // The published story, with the profile below it. The plain profile page is the fallback.
+          const po = { e, rank: await rankOf(env, e), nonce: n, snap: await snapshot(req, env, ctx) };
+          return html(profileStoryHtml(po) ?? profilePage(po), n, 200, { "cache-control": "public, max-age=60", vary: "Accept" });
         }
         if (path === "/og/home.png") return cachedPng(req, ctx, 86400, homeCard);
         const og = path.match(/^\/og\/([a-z0-9_-]{2,24})\.png$/);
