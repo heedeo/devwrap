@@ -17,7 +17,7 @@ import { loadStars } from "./stars";
 import { parseShareRequest } from "./validate";
 import { CORS, homeMd, leaderboardJson, llmsFullTxt, llmsTxt, markdownResponse, preflight, profileMd, textResponse, wantsMarkdown, type PageLink } from "./agent";
 import { robotsTxt, sitemapXml, type SitemapUrl } from "./seo";
-import { MIN_CARDS, modelGroups, purgeSnapshot, snapshot, type Snapshot } from "./snapshot";
+import { MIN_CARDS, leaderboardKey, modelGroups, purgeSnapshot, snapshot, type Snapshot } from "./snapshot";
 import { AGENT_HUBS, ARCHETYPE_INFO, archetypeInfo, hubBySlug } from "./hubs";
 import { agentHubPage, archetypeCards, archetypeIndexPage, archetypePage, findModel, hubCards, hubChips, modelPage } from "./pages/hub";
 
@@ -151,7 +151,7 @@ async function leaderboardRoute(req: Request, env: Env, ctx: ExecutionContext): 
   const which: Board = BOARDS.some((b) => b.id === q) ? q : "score";
   const y = Number(url.searchParams.get("year"));
   const year = Number.isInteger(y) && y >= 2024 && y <= new Date().getUTCFullYear() + 1 ? y : await boardYear(env);
-  const key = new Request(`${url.origin}/__cache/leaderboard?b=${which}&y=${year}&d=${env.ALLOW_DEMO === "1" ? 1 : 0}`, { method: "GET" });
+  const key = leaderboardKey(req, env, which, year);
   const hit = await caches.default.match(key).catch(() => undefined);
   if (hit) return req.method === "HEAD" ? new Response(null, hit) : hit;
   const res = new Response(leaderboardJson(await board(env, which, year), which, year), {

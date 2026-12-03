@@ -103,8 +103,16 @@ export async function snapshot(req: Request, env: Env, ctx: ExecutionContext): P
 
 /** Drop the snapshot after a publish or a delete, so a removed card leaves the hubs and the sitemap at once. */
 export async function purgeSnapshot(req: Request, env: Env): Promise<void> {
+  const years = new Set([memo?.snap.year ?? new Date().getUTCFullYear(), new Date().getUTCFullYear()]);
   memo = null;
-  await caches.default.delete(cacheKey(req, env)).catch(() => false);
+  const keys = [cacheKey(req, env)];
+  for (const y of years) for (const b of ["score", "week", "rage", "streak"]) keys.push(leaderboardKey(req, env, b, y));
+  await Promise.all(keys.map((k) => caches.default.delete(k).catch(() => false)));
+}
+
+/** Cache key for /api/leaderboard.json, shared with the route so a purge can find it. */
+export function leaderboardKey(req: Request, env: Env, board: string, year: number): Request {
+  return new Request(new URL(`/__cache/leaderboard?b=${board}&y=${year}&d=${demoOk(env)}`, req.url).toString(), { method: "GET" });
 }
 
 // Aggregates. Every number comes from the cards; nothing is filled in.
