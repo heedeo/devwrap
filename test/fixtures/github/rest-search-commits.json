@@ -1,0 +1,9 @@
+{
+  "total_count": 3,
+  "incomplete_results": false,
+  "items": [
+    { "sha": "a1", "repository": { "full_name": "octo/widget", "private": false } },
+    { "sha": "a2", "repository": { "full_name": "octo/widget", "private": false } },
+    { "sha": "a3", "repository": { "full_name": "other/lib", "private": false } }
+  ]
+}

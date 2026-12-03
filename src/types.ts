@@ -228,4 +228,60 @@ export interface Stats {
 
   gaps: Gap[];
   tips: string[];
+
+  /**
+   * Opt-in GitHub year from api.github.com. Missing or null when the user did
+   * not give a username, or when the fetch failed. Public data only, so it is
+   * safe for share cards.
+   */
+  github?: GitHubStats | null;
+}
+
+/**
+ * A GitHub year, built from public data. Every number is either a real count
+ * from the GitHub API or null when the API cannot give it. Never estimated.
+ * Dates are YYYY-MM-DD in UTC, like GitHub's contribution calendar.
+ */
+export interface GitHubStats {
+  version: 1;
+  year: number;
+  /** "graphql" when a token was used, "rest" for the public, tokenless API. */
+  source: "graphql" | "rest";
+  /** The time span the counts cover. `to` is today for the current year. */
+  window: DateWindow;
+  user: {
+    login: string;
+    name: string | null;
+    avatarUrl: string | null; // remote URL on avatars.githubusercontent.com
+    createdAt: string | null; // ISO
+    followers: number | null;
+  };
+  /** Total on the contribution calendar. null without a token. */
+  contributions: number | null;
+  commits: number | null;
+  prs: number | null;
+  issues: number | null;
+  reviews: number | null;
+  /** Contributions in private repos the API may not show. null without a token. */
+  private: number | null;
+  /** Contributions per day, Jan 1 first, 365/366 entries. null without a token. */
+  daily: number[] | null;
+  streak: { days: number; from: string; to: string } | null;
+  busiestDay: { date: string; count: number } | null;
+  /** 0 = Monday .. 6 = Sunday. */
+  busiestWeekday: { day: number; name: string; count: number } | null;
+  /** Share of contributions on Saturday and Sunday, 0..100. null without daily data. */
+  weekendPct: number | null;
+  /** Public repos only, top first. `commits` is null when no exact count exists. */
+  topRepos: { name: string; commits: number | null; stars: number | null; language: string | null }[];
+  /** Top 8, public repos only. Shares of all code: bytes (graphql) or repo size (rest). */
+  languages: { name: string; pct: number }[];
+  /** Public, non-fork repos the user created this year. */
+  newRepos: number | null;
+  /** Stars on those new repos, today. */
+  newRepoStars: number | null;
+  /** A fun name for the year, e.g. "the pr machine". */
+  title: string;
+  /** Plain sentences about data limits, e.g. "no daily calendar without a token". */
+  notes: string[];
 }

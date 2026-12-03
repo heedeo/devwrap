@@ -1,22 +1,27 @@
 // devwrapped: your year with AI coding agents. Made by Heedeo.
 // Reads local history, writes one self-contained HTML recap, and opens it.
-// Nothing is sent anywhere. Source: https://github.com/heedeo/devwrapped
+// The local scan sends nothing anywhere. The only network call is the opt-in
+// GitHub year: public data from api.github.com, and only when the user gives
+// a username. Source: https://github.com/heedeo/devwrapped
 import { existsSync, writeFileSync, chmodSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { parseArgs } from "node:util";
 import template from "./page/template.html";
+import { createInterface } from "node:readline/promises";
 import { collect } from "./collect.js";
 import { demoStats } from "./demo.js";
-import type { Stats } from "./types.js";
+import { fetchGitHub, isValidGitHubUser } from "./github.js";
+import type { GitHubStats, Stats } from "./types.js";
 
 const VERSION = __VERSION__;
 
 const HELP = `devwrapped ${VERSION}
 
 your year with ai coding agents. claude code, codex, cursor, opencode,
-gemini cli, copilot, cline, roo code, kilo code, aider and your git history. computed on your machine. 0 bytes sent.
+gemini cli, copilot, cline, roo code, kilo code, aider and your git history.
+computed on your machine. github is opt-in.
 
 usage
   npx devwrapped [options]
@@ -27,11 +32,16 @@ options
   --no-open       write the recap but do not open the browser
   --json          print the stats as json to stdout (contains your prompts)
   --demo          use synthetic demo data, read nothing from disk
+  --github <user> add your public github year from api.github.com
+  --no-github     do not ask for a github username
   -v, --version   print the version
   -h, --help      print this help
 
 privacy
-  this tool makes no network requests. it reads local files only.
+  the local scan makes no network requests. it reads local files only.
+  github is opt-in: only when you give a username does it call
+  api.github.com, for public data. it reads $GITHUB_TOKEN or $GH_TOKEN
+  if set, and never prints or stores the token.
   the html recap holds a few of your own prompt snippets, so it is
   written with owner-only permissions. share cards never include them.
 
@@ -72,7 +82,7 @@ function compact(x: number): string {
   return String(Math.round(x));
 }
 
-async function intro(year: number, demo: boolean) {
+async function intro(year: number, status: string) {
   out();
   const side = [
     "",
@@ -80,7 +90,7 @@ async function intro(year: number, demo: boolean) {
     dim("your year with ai coding agents"),
     "",
     dim("by ") + "heedeo" + dim("  ·  wrapped.heedeo.com"),
-    demo ? dim("demo data") : dim("computed on your machine. 0 bytes sent."),
+    dim(status),
     "",
   ];
   for (let i = 0; i < MARK.length; i++) {
@@ -176,12 +186,30 @@ function box(lines: string[]): string[] {
   return [top, ...mid, bot];
 }
 
+/** A short GitHub block for the reveal box. Shows only numbers GitHub gave. */
+function githubRows(g: GitHubStats): string[] {
+  const rows: string[] = [];
+  const kv = (k: string, v: string) => rows.push(dim(k.padEnd(15)) + v);
+  rows.push(bold("github") + dim(`  @${g.user.login}`));
+  if (g.contributions != null) kv("contributions", bold(n(g.contributions)));
+  else if (g.commits != null) kv("commits", bold(n(g.commits)) + dim("  public"));
+  if (g.prs != null) kv("pull requests", bold(n(g.prs)) + (g.reviews != null ? dim(`  ${n(g.reviews)} reviews`) : ""));
+  if (g.streak) kv("streak", bold(`${g.streak.days} days`) + dim("  in a row"));
+  if (g.languages.length) kv("top language", bold(g.languages[0].name) + dim(`  ${g.languages[0].pct}%`));
+  rows.push(dim("on github you are ") + blue(bold(g.title)));
+  return rows;
+}
+
 async function reveal(s: Stats, outPath: string, willOpen: boolean) {
   if (!s.agents.length) {
     out("  " + bold("no agent history found for " + s.year + "."));
     out("  " + dim("we look for claude code, codex, cursor, opencode, gemini cli,"));
     out("  " + dim("copilot, cline, roo code, kilo code and aider."));
     out();
+    if (s.github) {
+      for (const line of box(githubRows(s.github))) out(line);
+      out();
+    }
     return;
   }
   const rows: string[] = [];
@@ -213,6 +241,10 @@ async function reveal(s: Stats, outPath: string, willOpen: boolean) {
   rows.push("");
   const verdict = s.bot.verdict === "allow" ? blue(s.bot.verdict) : bold(s.bot.verdict);
   rows.push(dim("human or bot   ") + bold(`${s.bot.score}/100`) + "  " + s.bot.band + dim("  verdict ") + verdict);
+  if (s.github) {
+    rows.push("");
+    rows.push(...githubRows(s.github));
+  }
 
   for (const line of box(rows)) {
     out(line);
@@ -254,6 +286,54 @@ function openFile(file: string) {
   }
 }
 
+// ---------- github (opt-in) ----------
+const warn = (msg: string) => process.stderr.write("  " + dim("! " + msg) + "\n");
+
+/** Ask once for a github username. Enter or ctrl-d skips. ctrl-c quits. */
+async function askGitHub(): Promise<string | null> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const ac = new AbortController();
+  rl.once("close", () => ac.abort());
+  rl.once("SIGINT", () => {
+    rl.close();
+    process.stdout.write("\n");
+    process.exit(130);
+  });
+  try {
+    const a = await rl.question("  add your github year? github username (enter to skip): ", { signal: ac.signal });
+    return a.trim().replace(/^@/, "") || null;
+  } catch {
+    return null;
+  } finally {
+    rl.close();
+  }
+}
+
+/** Fetch the github year. Never throws: on any failure, warn and return null. */
+async function githubYear(user: string, year: number): Promise<GitHubStats | null> {
+  const login = user.trim().replace(/^@/, "");
+  if (!isValidGitHubUser(login)) {
+    warn(`github skipped: "${login.slice(0, 40)}" is not a valid github username.`);
+    return null;
+  }
+  // Env only. Never run `gh auth token` or read credential files.
+  const token = (process.env.GITHUB_TOKEN || process.env.GH_TOKEN || "").trim() || null;
+  const via = token ? (process.env.GITHUB_TOKEN?.trim() ? "$GITHUB_TOKEN" : "$GH_TOKEN") : null;
+  process.stderr.write(
+    `  fetching public github data for ${login} from api.github.com` + (via ? dim(` (token from ${via})`) : "") + "\n",
+  );
+  const started = Date.now();
+  try {
+    const g = await fetchGitHub(login, { year, token });
+    const secs = ((Date.now() - started) / 1000).toFixed(1);
+    process.stderr.write(`  ${blue("✓")}  ${dim(`github year for ${g.user.login}`.padEnd(34))}${dim(secs + "s")}\n`);
+    return g;
+  } catch (e: any) {
+    warn(`github skipped: ${String(e?.message ?? e)}`);
+    return null;
+  }
+}
+
 // ---------- main ----------
 async function main() {
   const { values } = parseArgs({
@@ -263,6 +343,8 @@ async function main() {
       "no-open": { type: "boolean", default: false },
       json: { type: "boolean", default: false },
       demo: { type: "boolean", default: false },
+      github: { type: "string" },
+      "no-github": { type: "boolean", default: false },
       version: { type: "boolean", short: "v", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -279,8 +361,24 @@ async function main() {
     process.exit(2);
   }
 
+  // GitHub is opt-in. The prompt runs only in an interactive terminal, and
+  // only when no github flag was given.
+  const ghFlag = values["no-github"] ? null : (values.github ?? null);
+  const askGh =
+    !values.demo && !values.json && !values["no-github"] && values.github === undefined &&
+    !!process.stdin.isTTY && !!process.stdout.isTTY;
+
   const quiet = values.json;
-  if (!quiet) await intro(year, values.demo);
+  if (!quiet) {
+    const status = values.demo
+      ? "demo data"
+      : ghFlag
+        ? "computed on your machine. github: public api, opted in."
+        : askGh
+          ? "computed on your machine. github is opt-in."
+          : "computed on your machine. 0 bytes sent.";
+    await intro(year, status);
+  }
 
   let stats: Stats;
   if (values.demo) {
@@ -294,6 +392,15 @@ async function main() {
       st.stop();
     }
     out();
+  }
+
+  if (values.demo) {
+    // --demo never touches the network. It keeps its synthetic github year.
+    if (values["no-github"]) stats.github = null;
+  } else {
+    const user = ghFlag ?? (askGh ? await askGitHub() : null);
+    stats.github = user ? await githubYear(user, year) : null;
+    if (user && !quiet) out();
   }
 
   if (values.json) {

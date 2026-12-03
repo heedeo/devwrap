@@ -1,6 +1,7 @@
 // Synthetic stats for `--demo`, tests and README screenshots.
 // No real user data. Deterministic, so screenshots stay stable.
-import type { Stats } from "./types.js";
+import type { GitHubStats, Stats } from "./types.js";
+import { githubTitle } from "./github.js";
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -202,5 +203,64 @@ export function demoStats(year = new Date().getFullYear()): Stats {
     tips: [
       "Add \"cleanupPeriodDays\": 0 to ~/.claude/settings.json so next year's recap has the full year.",
     ],
+    github: demoGitHub(year),
   };
+}
+
+/** Synthetic GitHub year for --demo. Never touches the network. */
+export function demoGitHub(year = new Date().getFullYear()): GitHubStats {
+  const r = rng(4242);
+  const daysInYear = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 366 : 365;
+  const daily: number[] = [];
+  for (let d = 0; d < daysInYear; d++) {
+    // A 41-day run from day 272 to 312, quiet days elsewhere.
+    const run = d >= 272 && d <= 312;
+    const weekday = (new Date(Date.UTC(year, 0, 1 + d)).getUTCDay() + 6) % 7;
+    const on = run || r() < (weekday >= 5 ? 0.35 : 0.62);
+    daily.push(d === 272 - 1 || d === 312 + 1 ? 0 : on ? Math.round(1 + r() * 14 + (run ? 6 : 0)) : 0);
+  }
+  daily[321] = 58; // the busiest day
+  const contributions = daily.reduce((a, b) => a + b, 0);
+  const day = (i: number) => new Date(Date.UTC(year, 0, 1 + i)).toISOString().slice(0, 10);
+  const byWeekday = [0, 0, 0, 0, 0, 0, 0];
+  daily.forEach((c, i) => (byWeekday[(new Date(Date.UTC(year, 0, 1 + i)).getUTCDay() + 6) % 7] += c));
+  const top = byWeekday.indexOf(Math.max(...byWeekday));
+  const names = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+  const prs = 212;
+  const issues = 64;
+  const reviews = 151;
+  const priv = 380;
+  const g: Omit<GitHubStats, "title"> = {
+    version: 1,
+    year,
+    source: "graphql",
+    window: { from: `${year}-01-01`, to: `${year}-12-03` },
+    user: { login: "demo", name: "demo", avatarUrl: null, createdAt: "2015-04-11T09:12:00Z", followers: 312 },
+    contributions,
+    commits: contributions - prs - issues - reviews - priv,
+    prs,
+    issues,
+    reviews,
+    private: priv,
+    daily,
+    streak: { days: 41, from: day(272), to: day(312) },
+    busiestDay: { date: day(321), count: 58 },
+    busiestWeekday: { day: top, name: names[top], count: byWeekday[top] },
+    weekendPct: Math.round(((byWeekday[5] + byWeekday[6]) / contributions) * 1000) / 10,
+    topRepos: [
+      { name: "demo/kroda-mcp", commits: 410, stars: 1_240, language: "TypeScript" },
+      { name: "demo/tab-guard", commits: 188, stars: 96, language: "TypeScript" },
+      { name: "demo/swar", commits: 141, stars: 37, language: "Python" },
+      { name: "acme/docs", commits: 52, stars: 3_400, language: "MDX" },
+      { name: "demo/dotfiles", commits: 40, stars: 8, language: "Shell" },
+    ],
+    languages: [
+      { name: "TypeScript", pct: 61.2 }, { name: "Python", pct: 18.4 }, { name: "CSS", pct: 7.9 },
+      { name: "Rust", pct: 5.1 }, { name: "Shell", pct: 3.3 }, { name: "MDX", pct: 2.2 },
+    ],
+    newRepos: 11,
+    newRepoStars: 1_402,
+    notes: [],
+  };
+  return { ...g, title: githubTitle(g) };
 }

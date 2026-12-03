@@ -6,7 +6,7 @@ your year with ai coding agents. made by [heedeo](https://wrapped.heedeo.com/?ut
 npx devwrapped
 ```
 
-it reads your claude code, codex, cursor, opencode, gemini cli, copilot, cline, roo code, kilo code and aider history, plus the git history of the repos they touched. then it opens a story of your year in your browser. it runs on your machine. it sends 0 bytes.
+it reads your claude code, codex, cursor, opencode, gemini cli, copilot, cline, roo code, kilo code and aider history, plus the git history of the repos they touched. then it opens a story of your year in your browser. it runs on your machine. it sends 0 bytes, unless you opt in to the github year.
 
 - how many prompts you sent, and how many hours you spent with agents
 - which agent won each month
@@ -20,11 +20,28 @@ it reads your claude code, codex, cursor, opencode, gemini cli, copilot, cline, 
 
 this is a security company's tool, so the rules are strict.
 
-- **no network.** the cli makes no network requests. the recap page loads nothing from the internet. fonts are inlined.
+- **no network by default.** the local scan makes no network requests. the only exception is the opt-in github year below. the recap page loads nothing from the internet. fonts are inlined.
 - **local only.** it reads files on your disk and writes one html file, `~/Downloads/devwrapped-<year>.html`, with owner-only permissions.
 - **your words stay on your screen.** the page shows a few of your own prompt snippets (your first prompt of the year, your most repeated phrases). share cards never include them. repo names are hidden on share cards unless you turn them on.
 - **zero runtime dependencies.** the published package is one bundled file. read it: `dist/cli.mjs`.
 - **no install scripts.**
+
+## github wrapped (opt-in)
+
+add your public github year to the recap: contributions, pull requests, reviews, your streak, top repos, top languages, new repos and a title like "the pr machine".
+
+```sh
+npx devwrapped --github <username>
+```
+
+- it calls `api.github.com` only when you give a username, with `--github <user>` or at the prompt after the local scan. press enter at the prompt to skip. `--no-github` turns the prompt off.
+- it prints `fetching public github data for <user> from api.github.com` before the first request.
+- it sends github only your username, plus your token if one is set. nothing from your local scan leaves your machine.
+- it reads `$GITHUB_TOKEN` or `$GH_TOKEN` if set, and then uses the graphql api. it reads no other credential and does not run `gh`. the token is never printed, stored or written into the html.
+- without a token it uses the public rest api. github does not give the contribution calendar, reviews or private counts there, so those show as unknown, never as zero. the tokenless api allows 60 requests an hour and 10 searches a minute.
+- with a token, private repo names are left out. only counts are kept.
+- if github fails (no such user, rate limit, no network), the recap still runs without it.
+- `--demo` uses made-up github data and makes no request.
 
 ## what it reads
 
@@ -61,6 +78,8 @@ this is a security company's tool, so the rules are strict.
 --no-open       write the recap but do not open the browser
 --json          print the stats as json (contains your prompts, keep it private)
 --demo          synthetic demo data, reads nothing from disk
+--github <user> add your public github year from api.github.com (opt-in)
+--no-github     do not ask for a github username
 ```
 
 needs node 22.13 or later.
@@ -77,6 +96,7 @@ npm run prices      # refresh src/prices.json from litellm
 
 - `src/providers/` one parser per agent
 - `src/collect.ts` turns everything into one `Stats` object (`src/types.ts`)
+- `src/github.ts` the opt-in github year. fetch only, no node apis
 - `src/page/template.html` the story page, plain html, css and js
 - `scripts/build.mjs` bundles everything into `dist/cli.mjs`
 
