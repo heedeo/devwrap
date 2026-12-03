@@ -1,5 +1,6 @@
 import { artSvg } from "../art";
-import { BOARDS, type Board, type Row } from "../db";
+import { BOARDS, DEFAULT_BOARD, type Board, type Row } from "../db";
+import { tokenBand } from "../../../src/metrics";
 import { esc, fmt, page } from "../html";
 import { HOME_FAQ, SOFTWARE_LD, faqLd } from "../seo";
 
@@ -67,8 +68,13 @@ table{width:100%;border-collapse:collapse;margin-top:24px;background:var(--paper
 th{text-align:left;font-size:13px;font-weight:540;color:var(--mute);padding:12px 20px;border-bottom:1px solid var(--line)}
 td{padding:14px 20px;border-bottom:1px solid var(--line);font-size:16px;vertical-align:middle}
 tr:last-child td{border-bottom:0}
-td.rk{width:72px;color:var(--mute);font-variant-numeric:tabular-nums;font-weight:520}
-tr.top3 td.rk{color:var(--blue);font-weight:650}
+td.rk{width:96px;color:var(--mute);font-variant-numeric:tabular-nums;font-weight:520;white-space:nowrap}
+td.rk.band{color:var(--blue);font-weight:650}
+td.tk{color:#2a2d44;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bnote{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:13.5px;color:var(--mute)}
+.bnote b{color:var(--ink);font-weight:600}
+.bnote a{color:inherit;text-underline-offset:.2em}
+.sr-tag{display:inline-block;border:1px solid #c9cad6;padding:1px 7px;font-size:12px;font-weight:540;color:var(--mute);margin-left:8px;vertical-align:2px;white-space:nowrap}
 td.hd a{font-weight:600;letter-spacing:-.01em;text-decoration:none}
 td.hd a:hover{text-decoration:underline;text-underline-offset:.2em}
 td.ar{color:#2a2d44}
@@ -108,8 +114,8 @@ th.sc{text-align:right}
   .tabs{width:100%;overflow-x:auto}
   .tabs a{flex:1;text-align:center;padding:10px 10px;font-size:13px}
   th,td{padding:12px 12px}
-  td.rk{width:40px}
-  .ar-col{display:none}
+  td.rk{width:64px;font-size:13px}
+  .ar-col,.tk-col{display:none}
   td.hd small{display:block;font-size:13px;color:var(--mute);font-weight:450;margin-top:2px}
   td.sc{width:auto}
   td.sc .px{font-size:26px}
@@ -128,23 +134,29 @@ const STEPS: [string, string, string][] = [
 ];
 
 function metric(which: Board, r: Row): [string, string] {
-  if (which === "rage") return [fmt(r.rage), "rage prompts"];
-  if (which === "streak") return [fmt(r.streak), "day streak"];
-  return [String(r.score), "score"];
+  if (which === "weeks") return [fmt(r.active_weeks), "active weeks"];
+  if (which === "streak") return [fmt(r.longest_streak), "day streak"];
+  if (which === "week") return [fmt(r.week_days), "days this week"];
+  return [fmt(r.active_days), "active days"];
 }
 
-export function homePage(o: { rows: Row[]; which: Board; year: number; nonce: string; topArt: string; chips: string }): string {
+export function homePage(o: { rows: Row[]; total: number; withheld: number; which: Board; year: number; nonce: string; topArt: string; chips: string }): string {
   const rows = o.rows
     .map((r, i) => {
-      const [v, l] = metric(o.which, r);
-      return `<tr class="${i < 3 ? "top3" : ""}"><td class="rk">${i + 1}</td>
+      const [v] = metric(o.which, r);
+      const label = r.rank_label ?? String(i + 1);
+      return `<tr><td class="rk${/top/.test(label) ? " band" : ""}">${esc(label)}</td>
 <td class="hd"><a href="/u/${esc(r.handle)}">${esc(r.handle)}</a><small>${esc(r.archetype_name.toLowerCase())}</small></td>
 <td class="ar ar-col">${esc(r.archetype_name.toLowerCase())}</td>
-<td class="tr"><span class="${esc(r.tier.replace(/\s/g, "-"))}">${esc(r.tier)}</span></td>
-<td class="sc"><span class="px">${esc(v)}</span>${o.which === "rage" || o.which === "streak" ? `<small>score ${r.score}</small>` : ""}</td></tr>`;
+<td class="tk tk-col">${esc(tokenBand(r.tokens))}</td>
+<td class="sc"><span class="px">${esc(v)}</span>${o.which === "days" ? "" : `<small>${fmt(r.active_days)} active days</small>`}</td></tr>`;
     })
     .join("");
-  const [, colLabel] = metric(o.which, { rage: 0, streak: 0, score: 0 } as Row);
+  const [, colLabel] = metric(o.which, { active_days: 0, active_weeks: 0, longest_streak: 0, week_days: 0 } as Row);
+  const head = `<thead><tr><th>rank</th><th>handle</th><th class="ar-col">archetype</th><th class="tk-col">tokens</th><th class="sc">${esc(colLabel)}</th></tr></thead>`;
+  const note = `<div class="bnote"><span><b>self-reported.</b> counts come from each person's own machine. we cap days over our limits and hold new cards for 24 hours.</span>${
+    o.withheld ? `<span>${fmt(o.withheld)} ${o.withheld === 1 ? "card is" : "cards are"} withheld for review.</span>` : ""
+  }</div>`;
   const tabs = BOARDS.map(
     (b) => `<a href="/?board=${b.id}#board"${b.id === o.which ? ' aria-current="page"' : ""}>${b.label}</a>`,
   ).join("");
@@ -185,14 +197,15 @@ export function homePage(o: { rows: Row[]; which: Board; year: number; nonce: st
 </section>
 <section class="board" id="board">
   <div class="bh">
-    <div><div class="k">${o.year} leaderboard</div><h2 class="h2" style="margin-top:6px">top 100</h2></div>
+    <div><div class="k">${o.year} leaderboard<span class="sr-tag">self-reported</span></div><h2 class="h2" style="margin-top:6px">top 100</h2></div>
     <nav class="tabs" aria-label="leaderboard">${tabs}</nav>
   </div>
   ${
     o.rows.length
-      ? `<table><thead><tr><th>rank</th><th>handle</th><th class="ar-col">archetype</th><th>tier</th><th class="sc">${esc(colLabel)}</th></tr></thead><tbody>${rows}</tbody></table>`
-      : `<table aria-hidden="true" style="border-bottom:0"><thead><tr><th>rank</th><th>handle</th><th class="ar-col">archetype</th><th>tier</th><th class="sc">${esc(colLabel)}</th></tr></thead></table><div class="empty"><b>${o.which === "week" ? "no new cards this week." : "no cards yet."}</b>be the first: run npx devwrap, then press publish.</div>`
+      ? `<table>${head}<tbody>${rows}</tbody></table>`
+      : `<table aria-hidden="true" style="border-bottom:0">${head}</table><div class="empty"><b>${o.which === "week" ? "no active cards this week yet." : "no cards on the board yet."}</b>run npx devwrap, then publish. a card shows after 24 hours and 7 active days.</div>`
   }
+  ${note}
 </section>
 <section class="faq" id="faq">
   <div class="k">faq</div>
@@ -211,7 +224,7 @@ if(navigator.clipboard){navigator.clipboard.writeText(b.getAttribute("data-copy"
     {
       title: `devwrap: claude code, cursor and codex wrapped ${o.year}`,
       description: "spotify wrapped for developers. npx devwrap turns your claude code, codex and cursor history into a story of your ai coding year. runs on your machine. 0 bytes sent unless you publish.",
-      path: o.which === "score" ? "/" : `/?board=${o.which}`,
+      path: o.which === DEFAULT_BOARD ? "/" : `/?board=${o.which}`,
       canonical: "/",
       ld: [SOFTWARE_LD, faqLd(HOME_FAQ)],
       md: true,

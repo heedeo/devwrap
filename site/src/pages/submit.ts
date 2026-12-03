@@ -147,6 +147,8 @@ row("rage",n(P.rage.count)+" rage prompts, "+n(P.rage.swears)+" swears");
 row("bot score",P.bot.score+" of 100, "+P.bot.band);
 row("after midnight",P.nightOwl.pct+"% of prompts");
 row("top models",(P.topModels||[]).join(", ")||"none");
+if(P.days){var dn={};P.days.forEach(function(a){(a.d||[]).forEach(function(r){dn[r[0]]=1})});row("per-day counts",n(Object.keys(dn).length)+" days: sessions, prompts, tokens and active minutes per agent. used to check and rank the board. never shown.")}
+if(P.longestSession)row("longest session",n(P.longestSession.minutes)+" minutes");
 if(P.demo)row("demo data","yes. demo cards stay off the board.");
 $("raw").textContent=JSON.stringify(P,null,2);
 var H=$("h"),X=$("x"),M=$("msg"),G=$("go"),CH=null;

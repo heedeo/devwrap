@@ -4,7 +4,9 @@
 // Link, Vary: Accept and CORS for GET.
 import type { SharePayload } from "../../src/share";
 import { AGENT_NAMES } from "./card";
-import type { Row } from "./db";
+import type { Rank, Row } from "./db";
+import { boardNote } from "./integrity";
+import { tokenBand } from "../../src/metrics";
 import { ORIGIN, REPO_URL, SITE, fmt } from "./html";
 import { HOME_FAQ } from "./seo";
 
@@ -65,7 +67,7 @@ const PRIVACY = `## privacy
 
 const API = `## public api
 
-- \`GET ${ORIGIN}/api/leaderboard.json\`: the top 100, read only, cached 5 minutes. query: \`board\` (score, week, rage, streak), \`year\`. fields per row: rank, handle, score, tier, archetype, archetype_id, year.
+- \`GET ${ORIGIN}/api/leaderboard.json\`: the top 100, read only, cached 5 minutes. query: \`board\` (days, weeks, streak, week), \`year\`. fields per row: rank (a band such as "top 1%" for the top rows), handle, active_days, active_weeks, longest_streak, tokens (a band such as "10M+"), score, tier, archetype, archetype_id, year. every number is self-reported. the board ranks only cards with 7+ active days, published 24+ hours ago, and within the server's limits.
 - \`GET ${ORIGIN}/\`, \`/u/<handle>\` and \`/github/<user>\` with \`Accept: text/markdown\` return a markdown twin of the page.
 - \`GET ${ORIGIN}/index.md\`, \`/llms.txt\`, \`/llms-full.txt\`, \`/sitemap.xml\`.`;
 
@@ -146,9 +148,11 @@ ${linkList(pages)}
 function mdTable(rows: Row[]): string {
   if (!rows.length) return "no cards yet. be the first: run `npx devwrap`, then press publish.";
   return [
-    "| rank | handle | score | tier | archetype |",
-    "|---|---|---|---|---|",
-    ...rows.map((r, i) => `| ${i + 1} | [${r.handle}](${ORIGIN}/u/${r.handle}) | ${r.score} | ${r.tier} | ${r.archetype_name.toLowerCase()} |`),
+    "| rank | handle | active days | active weeks | tokens | archetype |",
+    "|---|---|---|---|---|---|",
+    ...rows.map((r, i) => `| ${r.rank_label ?? i + 1} | [${r.handle}](${ORIGIN}/u/${r.handle}) | ${r.active_days} | ${r.active_weeks} | ${tokenBand(r.tokens)} | ${r.archetype_name.toLowerCase()} |`),
+    "",
+    "every count is self-reported.",
   ].join("\n");
 }
 
@@ -194,10 +198,10 @@ export function profileSentence(handle: string, p: SharePayload): string {
   return `${handle}'s ${p.year} on devwrap: ${list}. archetype: ${p.archetype.name.toLowerCase()}. score ${p.score.total}, ${p.score.tier}.`;
 }
 
-export function profileMd(handle: string, p: SharePayload, rank: { rank: number; of: number }): string {
+export function profileMd(handle: string, p: SharePayload, rank: Rank): string {
   const lines: string[] = [
     `- score: ${p.score.total}/100 (${p.score.tier})`,
-    `- rank: ${fmt(rank.rank)} of ${fmt(rank.of)} on the ${p.year} board`,
+    rank.state === "clean" ? `- rank: ${rank.label} of ${fmt(rank.of)} on the ${p.year} board (self-reported)` : `- board: ${boardNote(rank.state)} (self-reported)`,
     `- archetype: ${p.archetype.name.toLowerCase()}`,
     `- shipped as: ${p.shipped.title}`,
     `- prompts: ${fmt(p.totals.prompts)}`,
@@ -243,7 +247,12 @@ export function leaderboardJson(rows: Row[], board: string, year: number): strin
     board,
     year,
     count: rows.length,
-    rows: rows.map((r, i) => ({ rank: i + 1, handle: r.handle, score: r.score, tier: r.tier, archetype: r.archetype_name, archetype_id: r.archetype_id, year: r.year })),
+    self_reported: true,
+    rows: rows.map((r, i) => ({
+      rank: r.rank_label ?? String(i + 1), handle: r.handle, active_days: r.active_days, active_weeks: r.active_weeks,
+      longest_streak: r.longest_streak, tokens: tokenBand(r.tokens), score: r.score, tier: r.tier, archetype: r.archetype_name,
+      archetype_id: r.archetype_id, year: r.year,
+    })),
   });
 }
 

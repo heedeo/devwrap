@@ -11,6 +11,8 @@ export interface Env {
   HEEDEO_SCRIPT_ORIGIN?: string;
   /** Salt for hashing client IPs. */
   IP_SALT?: string;
+  /** Private plausibility bounds as JSON. A wrangler secret, never in the repo. See integrity.ts. */
+  DW_BOUNDS?: string;
   /** Read-only GitHub token for /github/:user. */
   GITHUB_TOKEN?: string;
   /** Override for a local GitHub API stub (navbar stars). Not set in production. */

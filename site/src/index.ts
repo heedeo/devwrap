@@ -2,7 +2,11 @@
 import geistWoff2 from "../../assets/Geist-Variable.woff2";
 import pixelWoff2 from "../../assets/GeistPixel-Square.woff2";
 import { artSvg } from "./art";
-import { board, BOARDS, boardYear, deleteHandle, getEntry, handleOwner, rankOf, saveEntry, type Board } from "./db";
+import {
+  board, BOARDS, boardYear, crewBoard, DEFAULT_BOARD, deleteHandle, getEntry, handleExists, handleOwner, rankOf,
+  recruitCount, saveEntry, storedDays, type Board,
+} from "./db";
+import { parseBounds, scorePublish, type Bounds } from "./integrity";
 import { heedeoOn, type Env } from "./env";
 import { allow, b64url, checkChallenge, ipKey, makeChallenge, newToken, same, sha256 } from "./guard";
 import { HANDLE } from "./handle";
@@ -21,7 +25,18 @@ import { MIN_CARDS, leaderboardKey, modelGroups, purgeSnapshot, snapshot, type S
 import { AGENT_HUBS, ARCHETYPE_INFO, archetypeInfo, hubBySlug } from "./hubs";
 import { agentHubPage, archetypeCards, archetypeIndexPage, archetypePage, findModel, hubCards, hubChips, modelPage } from "./pages/hub";
 
-const MAX_BODY = 16 * 1024;
+// v2 payloads carry per-day counts: up to 10 agents x 366 rows.
+const MAX_BODY = 192 * 1024;
+
+let warnedBounds = false;
+function bounds(env: Env): Bounds | null {
+  const b = parseBounds(env.DW_BOUNDS);
+  if (!b && !warnedBounds) {
+    warnedBounds = true;
+    console.warn("DW_BOUNDS is not set: no plausibility caps. Set it with wrangler secret put DW_BOUNDS.");
+  }
+  return b;
+}
 
 function nonce(): string {
   return b64url(crypto.getRandomValues(new Uint8Array(16)));
@@ -103,12 +118,16 @@ async function publish(req: Request, env: Env): Promise<Response> {
   if (r.payload.demo && env.ALLOW_DEMO !== "1")
     return json(400, { error: "demo", message: "demo cards stay off the board. run npx devwrap without --demo." });
 
+  const nowMs = Date.now();
+  // A ref counts only when it names a published handle that is not this one.
+  const ref = r.ref && r.ref !== r.handle && (await handleExists(env, r.ref)) ? r.ref : null;
   const owner = await handleOwner(env, r.handle);
   if (owner) {
     // Republish: only the holder of the delete token may replace the card.
     if (!r.deleteToken || !same(await sha256(r.deleteToken), owner.token_hash))
       return json(409, { error: "taken", message: "that handle is taken. pick another." });
-    await saveEntry(env, r.payload, r.handle, r.x, null);
+    const scored = r.payload.days ? scorePublish(r.payload, await storedDays(env, r.handle, r.payload.year), bounds(env), nowMs) : null;
+    await saveEntry(env, r.payload, r.handle, r.x, null, { scored, ipHash: null, ref, nowMs });
     return json(200, { url: `${ORIGIN}/u/${r.handle}`, handle: r.handle, deleteToken: r.deleteToken });
   }
 
@@ -123,7 +142,8 @@ async function publish(req: Request, env: Env): Promise<Response> {
 
   const token = newToken();
   try {
-    await saveEntry(env, r.payload, r.handle, r.x, await sha256(token));
+    const scored = r.payload.days ? scorePublish(r.payload, null, bounds(env), nowMs) : null;
+    await saveEntry(env, r.payload, r.handle, r.x, await sha256(token), { scored, ipHash: ip, ref, nowMs });
   } catch (e) {
     if (String(e).includes("UNIQUE")) return json(409, { error: "taken", message: "that handle is taken. pick another." });
     throw e;
@@ -148,13 +168,13 @@ async function unpublish(req: Request, env: Env, handle: string): Promise<Respon
 async function leaderboardRoute(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(req.url);
   const q = url.searchParams.get("board") as Board;
-  const which: Board = BOARDS.some((b) => b.id === q) ? q : "score";
+  const which: Board = BOARDS.some((b) => b.id === q) ? q : DEFAULT_BOARD;
   const y = Number(url.searchParams.get("year"));
   const year = Number.isInteger(y) && y >= 2024 && y <= new Date().getUTCFullYear() + 1 ? y : await boardYear(env);
   const key = leaderboardKey(req, env, which, year);
   const hit = await caches.default.match(key).catch(() => undefined);
   if (hit) return req.method === "HEAD" ? new Response(null, hit) : hit;
-  const res = new Response(leaderboardJson(await board(env, which, year), which, year), {
+  const res = new Response(leaderboardJson((await board(env, which, year)).rows, which, year), {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff", ...CORS },
   });
   ctx.waitUntil(caches.default.put(key, res.clone()).catch(() => {}));
@@ -225,7 +245,7 @@ export default {
         if (path === "/api/leaderboard.json") return leaderboardRoute(req, env, ctx);
         if (path === "/index.md" || (path === "/" && wantsMarkdown(req))) {
           const year = await boardYear(env);
-          const rows = await board(env, "score", year);
+          const { rows } = await board(env, DEFAULT_BOARD, year);
           return markdownResponse(homeMd(rows, year, await agentPages(req, env, ctx)), { canonical: ORIGIN + "/", head });
         }
 
@@ -234,11 +254,14 @@ export default {
 
         if (path === "/") {
           const q = url.searchParams.get("board") as Board;
-          const which: Board = BOARDS.some((b) => b.id === q) ? q : "score";
+          const which: Board = BOARDS.some((b) => b.id === q) ? q : DEFAULT_BOARD;
           const year = await boardYear(env);
-          const rows = await board(env, which, year);
+          const b = await board(env, which, year);
           const snap = await snapshot(req, env, ctx);
-          return html(homePage({ rows, which, year, nonce: n, topArt: artSvg(rows[0]?.archetype_id ?? "night-shift"), chips: hubChips(snap) }), n, 200, { vary: "Accept" });
+          return html(
+            homePage({ rows: b.rows, total: b.total, withheld: b.withheld, which, year, nonce: n, topArt: artSvg(b.rows[0]?.archetype_id ?? "night-shift"), chips: hubChips(snap) }),
+            n, 200, { vary: "Accept" },
+          );
         }
         if (path === "/submit") {
           const origin = env.HEEDEO_SCRIPT_ORIGIN || "https://heedeo.dev";
@@ -256,7 +279,10 @@ export default {
           }
           if (!e) return html(notFoundPage(n), n, 404, { vary: "Accept" });
           // The published story, with the profile below it. The plain profile page is the fallback.
-          const po = { e, rank: await rankOf(env, e), nonce: n, snap: await snapshot(req, env, ctx) };
+          const po = {
+            e, rank: await rankOf(env, e), nonce: n, snap: await snapshot(req, env, ctx),
+            recruits: await recruitCount(env, e.handle), crew: await crewBoard(env, e.handle, e.year),
+          };
           return html(profileStoryHtml(po) ?? profilePage(po), n, 200, { "cache-control": "public, max-age=60", vary: "Accept" });
         }
         if (path === "/og/home.png") return cachedPng(req, ctx, 86400, homeCard);

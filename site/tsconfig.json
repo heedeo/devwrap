@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": false
   },
-  "include": ["src", "../src/share.ts", "../src/score.ts", "../src/types.ts"]
+  "include": ["src", "../src/share.ts", "../src/score.ts", "../src/types.ts", "../src/metrics.ts", "../src/duel.ts"]
 }

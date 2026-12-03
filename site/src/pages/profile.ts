@@ -1,7 +1,8 @@
 // /u/:handle: the archetype trading card, plus the score breakdown.
 import { artSvg } from "../art";
 import { AGENT_NAMES, cardStats, verdictOf } from "../card";
-import type { Entry } from "../db";
+import type { CrewRow, Entry, Rank } from "../db";
+import { appealUrl, boardNote } from "../integrity";
 import { profileSentence } from "../agent";
 import { archetypeInfo, hubForAgent } from "../hubs";
 import { MIN_CARDS, median, modelGroups, modelSlug, type Snapshot } from "../snapshot";
@@ -160,7 +161,36 @@ function profileLd(e: Entry): unknown {
   };
 }
 
-export function profilePage(o: { e: Entry; rank: { rank: number; of: number }; nonce: string; snap?: Snapshot }): string {
+/** The board line: a rank band for a clean card, else why it is not on the board. Every card is self-reported. */
+export function rankLine(e: Entry, r: Rank): string {
+  const p = e.payload;
+  if (p.demo) return "demo card. it stays off the board.";
+  let s: string;
+  if (r.state === "clean")
+    s = /^top/.test(r.label)
+      ? `${esc(r.label)} on the ${p.year} board, out of ${fmt(r.of)} ranked cards.`
+      : `rank ${esc(r.label)} of ${fmt(r.of)} on the ${p.year} board.`;
+  else s = esc(boardNote(r.state));
+  if (r.state === "suspect") s += ` think this is wrong? <a href="${esc(appealUrl(e.handle))}" target="_blank" rel="noopener">appeal</a>.`;
+  return `${s} <span class="srt">self-reported</span>`;
+}
+
+/** "recruited N" and the weekly crew board, when there is something to show. */
+export function socialHtml(o: { e: Entry; recruits?: number; crew?: CrewRow[] }, cls: { h2: string; note: string; list: string }): string {
+  const out: string[] = [];
+  if (o.recruits) out.push(`<p class="${cls.note}" style="font-size:15px;color:inherit">recruited <b>${fmt(o.recruits)}</b>. each one published a clean card after a duel or an invite.</p>`);
+  if (o.crew && o.crew.length > 1)
+    out.push(
+      `<h2 class="${cls.h2}" style="margin-top:28px">crew this week</h2><ul class="${cls.list}">${o.crew
+        .map((c, i) => `<li><span>${i + 1}. <a href="/u/${esc(c.handle)}">${esc(c.handle)}</a>${c.me ? " (this card)" : ""}</span><span><b>${fmt(c.week_days)}</b> ${c.week_days === 1 ? "day" : "days"} this week</span></li>`)
+        .join("")}</ul><p class="${cls.note}">everyone ${esc(o.e.handle)} dueled, both ways. resets monday 00:00 utc. self-reported.</p>`,
+    );
+  return out.join("\n");
+}
+
+const SRT_CSS = `.srt{display:inline-block;border:1px solid #c9cad6;padding:0 7px;font-size:12px;font-weight:540;color:#585c76;margin-left:4px;vertical-align:1px;white-space:nowrap}`;
+
+export function profilePage(o: { e: Entry; rank: Rank; nonce: string; snap?: Snapshot; recruits?: number; crew?: CrewRow[] }): string {
   const { e } = o;
   const p = e.payload;
   const handle = esc(e.handle);
@@ -206,13 +236,14 @@ ${card}
   <div class="k">${handle}${e.x_handle ? ` · <a href="https://x.com/${esc(e.x_handle)}" rel="noopener">@${esc(e.x_handle)}</a>` : ""}</div>
   <h1 class="h2">${handle}'s ${p.year}: ${p.score.total} points, ${esc(p.score.tier)}.</h1>
   <p class="sum">${esc(profileSentence(e.handle, p))}</p>
-  <p class="rank">${p.demo ? "demo card. it stays off the board." : `rank ${fmt(o.rank.rank)} of ${fmt(o.rank.of)} on the ${p.year} board.`}</p>
+  <p class="rank">${rankLine(e, o.rank)}</p>
   <div class="parts">${parts}</div>
   <div class="facts">${facts.map(([n, l]) => `<div><div class="px">${esc(n)}</div><div class="sm">${esc(l)}</div></div>`).join("")}</div>
   ${agents ? `<p class="rank" style="font-size:15px;margin-top:18px">with ${esc(agents)}${p.topModels.length ? `. top models: ${esc(p.topModels.join(", "))}` : ""}.</p>` : ""}
   ${compare(p, o.snap)}
+  ${socialHtml(o, { h2: "sub", note: "note", list: "cmp" })}
   ${explore(p, o.snap)}
-  <div class="acts"><a class="btn solid" href="${esc(xHref)}" target="_blank" rel="noopener">post on x</a><a class="btn" href="/#board">see the board</a></div>
+  <div class="acts"><a class="btn solid" href="${esc(xHref)}" target="_blank" rel="noopener">post on x</a><a class="btn" href="/u/${handle}/vs">duel ${handle}</a><a class="btn" href="/#board">see the board</a></div>
   <div class="make">make yours: <b>npx devwrap</b>. it runs on your machine. 0 bytes sent unless you publish.</div>
   <figure class="shot"><img src="/og/${encodeURIComponent(e.handle)}.png?v=${e.updated_at.toString(36)}" width="1200" height="630" loading="lazy" decoding="async" alt="${handle}'s devwrap ${p.year} card: ${esc(p.archetype.name.toLowerCase())}, score ${p.score.total}, ${esc(p.score.tier)}"><figcaption>the share card. <a href="/og/${encodeURIComponent(e.handle)}.png" download="${handle}-devwrap-${p.year}.png">download it</a>.</figcaption></figure>
 </section>
@@ -230,7 +261,7 @@ ${card}
       ld: [profileLd(e)],
     },
     body,
-    { css: CSS, nonce: o.nonce },
+    { css: CSS + SRT_CSS, nonce: o.nonce },
   );
 }
 
@@ -321,7 +352,7 @@ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeT
 const DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
 /** /u/:handle: the published story, with the profile below it. Null when the template hooks moved. */
-export function profileStoryHtml(o: { e: Entry; rank: { rank: number; of: number }; nonce: string; snap?: Snapshot }): string | null {
+export function profileStoryHtml(o: { e: Entry; rank: Rank; nonce: string; snap?: Snapshot; recruits?: number; crew?: CrewRow[] }): string | null {
   const { e } = o;
   const p = e.payload;
   const handle = esc(e.handle);
@@ -356,9 +387,9 @@ export function profileStoryHtml(o: { e: Entry; rank: { rank: number; of: number
       <div class="dwp-k">${handle}${e.x_handle ? ` · <a href="https://x.com/${esc(e.x_handle)}" rel="noopener">@${esc(e.x_handle)}</a>` : ""}</div>
       <h1 class="dwp-h1" id="dwp-h">${handle}'s ${p.year}: ${p.score.total} points, ${esc(p.score.tier)}.</h1>
       <p class="dwp-sum">${esc(profileSentence(e.handle, p))}</p>
-      <p class="dwp-rank">${p.demo ? "demo card. it stays off the board." : `rank ${fmt(o.rank.rank)} of ${fmt(o.rank.of)} on the ${p.year} board.`}</p>
+      <p class="dwp-rank">${rankLine(e, o.rank)}</p>
       ${agents ? `<p class="dwp-rank">with ${esc(agents)}${p.topModels.length ? `. top models: ${esc(p.topModels.join(", "))}` : ""}.</p>` : ""}
-      <div class="dwp-acts"><button class="dwp-b solid" type="button" data-dwp-copy="${esc(url)}">copy link</button><a class="dwp-b" href="${esc(xHref)}" target="_blank" rel="noopener">post on x</a><a class="dwp-b" href="/#board">see the leaderboard</a></div>
+      <div class="dwp-acts"><button class="dwp-b solid" type="button" data-dwp-copy="${esc(url)}">copy link</button><a class="dwp-b" href="${esc(xHref)}" target="_blank" rel="noopener">post on x</a><a class="dwp-b" href="/u/${handle}/vs">duel ${handle}</a><a class="dwp-b" href="/#board">see the leaderboard</a></div>
     </div>
     <figure class="dwp-shot"><img src="${esc(img.slice(ORIGIN.length))}" width="1200" height="630" loading="lazy" decoding="async" alt="${handle}'s devwrap ${p.year} card: ${esc(p.archetype.name.toLowerCase())}, score ${p.score.total}, ${esc(p.score.tier)}"><figcaption>the share card. <a href="/og/${encodeURIComponent(e.handle)}.png" download="${handle}-devwrap-${p.year}.png">download it</a>.</figcaption></figure>
   </div>
@@ -368,6 +399,7 @@ export function profileStoryHtml(o: { e: Entry; rank: { rank: number; of: number
     <p class="dwp-note">counts only. devwrap never sends prompts, code, file names or repo names.</p></div>
   </div>
   ${cmp ? `<div class="dwp-sec"><h2 class="dwp-h2">compared with the ${p.year} board</h2><ul class="dwp-cmp">${cmp.rows.map((r) => `<li><span>${esc(r.label)}</span><span><b>${r.value}</b> vs ${r.median} · ${r.rel}</span></li>`).join("")}</ul><p class="dwp-note">board medians from ${fmt(cmp.cards)} published cards.</p></div>` : ""}
+  ${o.recruits || (o.crew && o.crew.length > 1) ? `<div class="dwp-sec">${socialHtml(o, { h2: "dwp-h2", note: "dwp-note", list: "dwp-cmp" })}</div>` : ""}
   ${links.length ? `<div class="dwp-sec"><h2 class="dwp-h2">explore</h2><div class="dwp-xp">${links.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join("")}</div></div>` : ""}
   <div class="dwp-make"><span>make yours: <b>npx devwrap</b>. it runs on your machine. 0 bytes sent unless you publish.</span><button class="dwp-b" type="button" data-dwp-copy="npx devwrap">copy npx devwrap</button></div>
 </div>
@@ -391,7 +423,7 @@ export function profileStoryHtml(o: { e: Entry; rank: { rank: number; of: number
       },
       ld,
     ),
-    css: STORY_CSS,
+    css: STORY_CSS + SRT_CSS,
     after,
   });
 }

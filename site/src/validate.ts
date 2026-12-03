@@ -3,10 +3,11 @@
 // match a narrow pattern. Numbers are integers within sane caps.
 import { tierOf } from "../../src/score";
 import {
-  AGENT_IDS, ARCHETYPES, BOT_BANDS, MODEL_NAME, PART_IDS, PART_MAX, SHARE_VERSION, SHIPPED_TITLES,
+  AGENT_IDS, ARCHETYPES, BOT_BANDS, MODEL_NAME, PART_IDS, PART_MAX, SHARE_VERSIONS, SHIPPED_TITLES,
   type SharePayload,
 } from "../../src/share";
-import { X_HANDLE, handleError } from "./handle";
+import type { AgentDays, DayRow } from "../../src/metrics";
+import { HANDLE, X_HANDLE, handleError } from "./handle";
 
 export interface ShareRequest {
   payload: SharePayload;
@@ -15,6 +16,8 @@ export interface ShareRequest {
   deleteToken: string | null;
   heedeoToken: string | null;
   challenge: string | null;
+  /** The handle that invited this one: the duel opponent, or "invited by" on /submit. */
+  ref: string | null;
 }
 
 export const CAPS = {
@@ -24,7 +27,49 @@ export const CAPS = {
   costUSD: 5_000_000,
   commits: 1_000_000,
   swears: 10_000_000,
+  // Shape limits for one agent-day row. Plausibility bounds are private: see integrity.ts.
+  daySessions: 100_000,
+  dayTokens: 1_000_000_000_000,
+  dayMinutes: 1_440,
+  sessionMinutes: 100_000,
 };
+
+function daysInYear(y: number) {
+  return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365;
+}
+
+/** v2 per-day rows. Structure only: each day once per agent, in order, inside the year, not in the future. */
+function validateDays(v: unknown, year: number, nowMs: number): AgentDays[] {
+  if (!Array.isArray(v) || v.length > AGENT_IDS.length) fail("payload.days must be a list of at most 10");
+  // A day may be up to one day ahead of UTC: the user's local date.
+  const lastDoy = Math.min(daysInYear(year) - 1, Math.floor((nowMs - Date.UTC(year, 0, 1)) / 86_400_000) + 1);
+  const seen = new Set<string>();
+  return (v as unknown[]).map((raw, i) => {
+    const path = `payload.days[${i}]`;
+    const o = obj(raw, path, ["a", "d"]);
+    const a = oneOf(o.a, `${path}.a`, AGENT_IDS);
+    if (seen.has(a)) fail(`${path}.a is repeated`);
+    seen.add(a);
+    if (!Array.isArray(o.d) || o.d.length > 366) fail(`${path}.d must be a list of at most 366`);
+    let prev = -1;
+    const d = (o.d as unknown[]).map((row, j) => {
+      const rp = `${path}.d[${j}]`;
+      if (!Array.isArray(row) || row.length !== 5) fail(`${rp} must have 5 numbers`);
+      const r = row as unknown[];
+      const doy = int(r[0], `${rp}[0]`, 0, lastDoy);
+      if (doy <= prev) fail(`${rp} is out of order`);
+      prev = doy;
+      return [
+        doy,
+        int(r[1], `${rp}[1]`, 0, CAPS.daySessions),
+        int(r[2], `${rp}[2]`, 0, CAPS.prompts),
+        int(r[3], `${rp}[3]`, 0, CAPS.dayTokens),
+        int(r[4], `${rp}[4]`, 0, CAPS.dayMinutes),
+      ] as DayRow;
+    });
+    return { a, d };
+  });
+}
 
 class Bad extends Error {}
 const fail = (msg: string): never => {
@@ -58,12 +103,14 @@ function optString(v: unknown, path: string, re: RegExp): string | null {
   return v as string;
 }
 
-export function validatePayload(v: unknown, nowYear: number): SharePayload {
-  const p = obj(v, "payload", [
+export function validatePayload(v: unknown, nowYear: number, nowMs = Date.now()): SharePayload {
+  const base = [
     "v", "demo", "year", "score", "archetype", "shipped", "totals", "streak", "split", "git", "agents",
     "rage", "bot", "nightOwl", "topModels",
-  ]);
-  if (p.v !== SHARE_VERSION) fail("payload.v is not supported");
+  ];
+  const ver = (v as { v?: unknown } | null)?.v;
+  if (!SHARE_VERSIONS.includes(ver as number)) fail("payload.v is not supported");
+  const p = obj(v, "payload", ver === 2 ? [...base, "days", "longestSession"] : base);
   if (typeof p.demo !== "boolean") fail("payload.demo must be true or false");
   const year = int(p.year, "payload.year", 2024, nowYear);
 
@@ -129,12 +176,19 @@ export function validatePayload(v: unknown, nowYear: number): SharePayload {
     return m as string;
   });
 
-  return {
-    v: SHARE_VERSION, demo: p.demo as boolean, year,
+  const out: SharePayload = {
+    v: ver === 2 ? 2 : 1, demo: p.demo as boolean, year,
     score: { total, tier: tierOf(total), parts },
     archetype: { id: archId, name: ARCHETYPES[archId] },
     shipped: { title }, totals, streak, split, git, agents, rage, bot, nightOwl, topModels,
   };
+  if (ver === 2) {
+    out.days = validateDays(p.days, year, nowMs);
+    out.longestSession = nullable(p.longestSession, (x) => ({
+      minutes: int(obj(x, "payload.longestSession", ["minutes"]).minutes, "payload.longestSession.minutes", 0, CAPS.sessionMinutes),
+    }));
+  }
+  return out;
 }
 
 const TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
@@ -145,7 +199,7 @@ export type Parsed = { ok: true; value: ShareRequest } | { ok: false; error: str
 
 export function parseShareRequest(body: unknown, nowYear: number): Parsed {
   try {
-    const o = obj(body, "body", ["payload", "handle"], ["x", "deleteToken", "heedeoToken", "challenge"]);
+    const o = obj(body, "body", ["payload", "handle"], ["x", "deleteToken", "heedeoToken", "challenge", "ref"]);
     const herr = handleError(o.handle);
     if (herr) fail("handle: " + herr);
     const x = optString(typeof o.x === "string" ? o.x.replace(/^@/, "") : o.x, "x", X_HANDLE);
@@ -158,6 +212,7 @@ export function parseShareRequest(body: unknown, nowYear: number): Parsed {
         deleteToken: optString(o.deleteToken, "deleteToken", TOKEN),
         heedeoToken: optString(o.heedeoToken, "heedeoToken", HEEDEO_TOKEN),
         challenge: optString(o.challenge, "challenge", CHALLENGE),
+        ref: optString(typeof o.ref === "string" ? o.ref.trim().replace(/^@/, "").toLowerCase() : o.ref, "ref", HANDLE),
       },
     };
   } catch (e) {
