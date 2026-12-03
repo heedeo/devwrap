@@ -145,17 +145,19 @@ export async function githubCard(d: GithubCardData): Promise<Uint8Array> {
       { width: 1200, height: 630, fontFamily: "Geist", backgroundColor: "#fbfbf8", color: INK },
       h(
         "div",
-        { ...blue, width: 440, height: 630, flexDirection: "column", justifyContent: "space-between", padding: "40px 40px", color: "#fff" },
+        { ...blue, width: 440, height: 630, flexDirection: "column", justifyContent: "space-between", padding: "40px 40px 44px", color: "#fff" },
         h("div", { alignItems: "center", gap: 10, fontSize: 24, fontWeight: 500 }, mark("#fff", 24), h("div", { letterSpacing: "-0.045em", fontSize: 27 }, "heedeo"), h("div", { opacity: 0.75, marginLeft: 4 }, `· github ${d.year}`)),
-        h("div", { fontFamily: "Geist Pixel", fontSize: 150, lineHeight: 0.85 }, d.stats[0]?.[0] ?? "0"),
-        h("div", { fontSize: 26, fontWeight: 500 }, d.stats[0]?.[1] ?? ""),
+        // Null counts never show as 0: with no known count, the card shows art.
+        d.stats[0]
+          ? h("div", { flexDirection: "column" }, h("div", { fontFamily: "Geist Pixel", fontSize: 150, lineHeight: 0.85 }, d.stats[0][0]), h("div", { fontSize: 26, fontWeight: 500, marginTop: 18 }, d.stats[0][1]))
+          : img(artDataUri("fallback"), { width: 336, height: 252 }),
       ),
       h(
         "div",
         { flex: 1, flexDirection: "column", padding: "44px 56px 36px" },
         h("div", { fontSize: 26, color: MUTE, fontWeight: 500 }, `github.com/${d.login}`),
         h("div", { fontSize: 58, fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1.02, marginTop: 12 }, d.headline),
-        h(
+        d.stats.length > 1 && h(
           "div",
           { marginTop: 34, borderLeft: `1px solid ${LINE}`, borderTop: `1px solid ${LINE}` },
           ...d.stats.slice(1, 4).map(([n, l]) =>

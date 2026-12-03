@@ -127,7 +127,7 @@ export function homePage(o: { rows: Row[]; which: Board; year: number; nonce: st
   <div>
     <div class="t">no terminal?</div>
     <div class="s">enter your github username for a recap of your public github year.</div>
-    <form action="/github" method="get"><div class="field"><span>github.com/</span><input name="u" required maxlength="39" pattern="[A-Za-z0-9-]{1,39}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="username" aria-label="github username"><button type="submit">go</button></div></form>
+    <form action="/github" method="get"><div class="field"><span>github.com/</span><input name="u" required maxlength="39" pattern="[A-Za-z0-9\\-]{1,39}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="username" aria-label="github username"><button type="submit">go</button></div></form>
   </div>
 </section>
 <section class="board" id="board">
