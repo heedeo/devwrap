@@ -1402,9 +1402,15 @@ function endButtons(ctl, lb) {
   var rp = E("button.btn", icon("replay"), "replay"); rp.addEventListener("click", function (e) { e.stopPropagation(); ctl.go(0); });
   var sh = E("button.btn", icon("share"), "share"); sh.addEventListener("click", function (e) { e.stopPropagation(); ctl.share(); });
   var xb = E("button.btn.dark", icon("x"), "post on x"); xb.addEventListener("click", function (e) { e.stopPropagation(); ctl.postX(); });
-  /* the main action: publish on devwrap.heedeo.com and get a link to send. Nothing is sent until you press publish there. */
-  var cta = lb ? E("a.btn.solid.wide.cta", { href: lb, target: "_blank", rel: "noopener noreferrer" }, E("b", icon("link"), "get your link"), E("small", "put me on the leaderboard. counts only.")) : null;
+  /* the main action: publish on devwrap.heedeo.com and get a link to send. Nothing is sent until you press publish there.
+     After a terminal publish the link exists, so the button opens it instead. */
+  var cta = myCta() || (lb ? E("a.btn.solid.wide.cta", { href: lb, target: "_blank", rel: "noopener noreferrer" }, E("b", icon("link"), "get your link"), E("small", "put me on the leaderboard. counts only.")) : null);
   return igFirst(E("div.btns", cta, igButton(), xb, sh, rp));
+}
+/* your published card, when the terminal published it: open it, never publish again */
+function myCta() {
+  if (PUBMODE || !ME) return null;
+  return E("a.btn.solid.wide.cta", { href: "https://" + SITE + "/u/" + ME, target: "_blank", rel: "noopener noreferrer" }, E("b", icon("link"), "open your link"), E("small", SITE + "/u/" + ME));
 }
 function mascotEl(side) {
   var eyes = '<g class="lid"><circle cx="198" cy="226" r="46" fill="#fff"/><circle cx="306" cy="226" r="46" fill="#fff"/><circle cx="210" cy="234" r="21" fill="#15172b"/><circle cx="318" cy="234" r="21" fill="#15172b"/></g>';
@@ -1478,7 +1484,7 @@ slide({
 function duelButtons(ctl) {
   var sh = E("button.btn", icon("share"), "share"); sh.addEventListener("click", function (e) { e.stopPropagation(); ctl.share(); });
   var lb = lbUrl();
-  var cta = lb ? E("a.btn.solid.wide.cta", { href: lb, target: "_blank", rel: "noopener noreferrer" }, E("b", icon("link"), "get your link"), E("small", "your card, with @" + DUEL.handle + " in your crew. counts only.")) : null;
+  var cta = myCta() || (lb ? E("a.btn.solid.wide.cta", { href: lb, target: "_blank", rel: "noopener noreferrer" }, E("b", icon("link"), "get your link"), E("small", "your card, with @" + DUEL.handle + " in your crew. counts only.")) : null);
   return igFirst(E("div.btns", cta, igButton(), sh));
 }
 slide({

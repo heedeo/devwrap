@@ -20,7 +20,6 @@ const CSS = `
 .zero .px{font-size:188px;line-height:.8}
 .zero span{font-size:22px;font-weight:600;letter-spacing:-.02em;padding-bottom:6px}
 .promise{font-size:26px;font-weight:600;letter-spacing:-.03em;line-height:1.15;max-width:360px}
-.promise small{display:block;font-size:15px;font-weight:480;letter-spacing:-.005em;color:var(--b4);margin-top:12px;line-height:1.4}
 .r .art{width:100%;max-width:300px;align-self:flex-end;opacity:.95}
 .r .art svg{width:100%;height:auto;display:block}
 
@@ -130,7 +129,7 @@ const ICON = (d: string) =>
 const STEPS: [string, string, string][] = [
   [ICON('<path d="M5 8h34v28H5z"/><path d="M5 14h34"/><path d="M12 21l5 4.5-5 4.5"/><path d="M21 30h10"/>'), "run it", "npx devwrap in any terminal."],
   [ICON('<path d="M9 9h26v19H9z"/><path d="M4 34h36"/><path d="M16 18.5l4 4 8-8"/>'), "it reads locally", "agent history and git log. nothing leaves your machine."],
-  [ICON('<path d="M10 18h24v20H10z"/><path d="M16 31h12"/><path d="M22 5v18"/><path d="M16 11l6-6 6 6"/>'), "publish if you want", "counts only, never prompts. delete it any time."],
+  [ICON('<path d="M10 18h24v20H10z"/><path d="M16 31h12"/><path d="M22 5v18"/><path d="M16 11l6-6 6 6"/>'), "publish if you want", "your github username is your name. counts only, never prompts."],
 ];
 
 function metric(which: Board, r: Row): [string, string] {
@@ -173,7 +172,7 @@ export function homePage(o: { rows: Row[]; total: number; withheld: number; whic
   <div class="r blue">
     <div class="zero"><span class="px">0</span><span>bytes sent</span></div>
     <div class="art" aria-hidden="true">${o.topArt}</div>
-    <p class="promise">runs on your machine. 0 bytes sent unless you publish or duel.<small>the recap page makes no network requests. publish sends a short list of counts, never your prompts, files or repo names.</small></p>
+    <p class="promise">runs on your machine. 0 bytes sent unless you publish or duel.</p>
   </div>
 </section>
 <section class="gh" id="github">
