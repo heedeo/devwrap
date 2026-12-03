@@ -96,7 +96,7 @@ async function publish(req: Request, env: Env): Promise<Response> {
   if (!parsed.ok) return json(400, { error: "invalid", message: parsed.error });
   const r = parsed.value;
   if (r.payload.demo && env.ALLOW_DEMO !== "1")
-    return json(400, { error: "demo", message: "demo cards stay off the board. run npx devwrapped without --demo." });
+    return json(400, { error: "demo", message: "demo cards stay off the board. run npx devwrap without --demo." });
 
   const owner = await handleOwner(env, r.handle);
   if (owner) {

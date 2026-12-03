@@ -44,7 +44,7 @@
   // Fonts are imported as bytes: TTF for the OG renderer, WOFF2 for the pages.
   "rules": [{ "type": "Data", "globs": ["**/*.ttf", "**/*.woff2"], "fallthrough": true }],
   "vars": {
-    // "1" lets demo payloads (npx devwrapped --demo) onto the board. Off in production.
+    // "1" lets demo payloads (npx devwrap --demo) onto the board. Off in production.
     "ALLOW_DEMO": "0"
   },
   "observability": { "enabled": true }

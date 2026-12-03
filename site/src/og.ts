@@ -56,7 +56,7 @@ function footer(color: string, mute: string): Node {
     "div",
     { justifyContent: "space-between", alignItems: "center", fontSize: 22, color: mute, fontWeight: 500 },
     h("div", { alignItems: "center", gap: 10, color }, mark(color === INK ? BLUE : color, 22), h("div", { fontSize: 25, letterSpacing: "-0.045em" }, "heedeo")),
-    h("div", {}, h("span", { color, fontWeight: 700 }, "npx devwrapped"), h("span", { marginLeft: 10 }, `· ${SITE}`)),
+    h("div", {}, h("span", { color, fontWeight: 700 }, "npx devwrap"), h("span", { marginLeft: 10 }, `· ${SITE}`)),
   );
 }
 
@@ -118,7 +118,7 @@ export async function homeCard(): Promise<Uint8Array> {
       "div",
       { ...blue, width: 1200, height: 630, flexDirection: "column", padding: "52px 64px 44px", color: "#fff", fontFamily: "Geist" },
       h("div", { alignItems: "center", gap: 12, fontSize: 28 }, mark("#fff", 28), h("div", { letterSpacing: "-0.045em", fontSize: 31, fontWeight: 500 }, "heedeo"), h("div", { opacity: 0.75, fontWeight: 500 }, "· devwrapped")),
-      h("div", { fontSize: 112, fontWeight: 700, letterSpacing: "-0.05em", marginTop: 70, lineHeight: 1 }, "npx devwrapped"),
+      h("div", { fontSize: 112, fontWeight: 700, letterSpacing: "-0.05em", marginTop: 70, lineHeight: 1 }, "npx devwrap"),
       h("div", { fontSize: 40, fontWeight: 500, letterSpacing: "-0.03em", marginTop: 26, color: "#d8dcff" }, "your year with ai coding agents, as a story."),
       h("div", { flex: 1 }),
       h(
@@ -181,7 +181,7 @@ export async function githubCard(d: GithubCardData): Promise<Uint8Array> {
         "div",
         { justifyContent: "space-between", alignItems: "center", fontSize: 26, fontWeight: 700, borderTop: `2px solid ${NAVY}`, paddingTop: 18 },
         h("div", { letterSpacing: "-0.03em" }, SITE),
-        h("div", { fontWeight: 500, color: "#6b6658", fontSize: 22 }, "what's yours? npx devwrapped"),
+        h("div", { fontWeight: 500, color: "#6b6658", fontSize: 22 }, "what's yours? npx devwrap"),
       ),
     ),
   );

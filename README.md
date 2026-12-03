@@ -3,7 +3,7 @@
 your year with ai coding agents. made by [heedeo](https://wrapped.heedeo.com/?utm_source=devwrapped&utm_medium=readme).
 
 ```sh
-npx devwrapped
+npx devwrap
 ```
 
 it reads your claude code, codex, cursor, opencode, gemini cli, copilot, cline, roo code, kilo code and aider history, plus the git history of the repos they touched. then it opens a story of your year in your browser. it runs on your machine. it sends 0 bytes, unless you opt in to the github year.
@@ -30,7 +30,7 @@ this is a security company's tool, so the rules are strict.
 
 add your public github year to the recap: contributions, pull requests, reviews, your streak, top repos, top languages, new repos and a title like "the pr machine".
 
-run `npx devwrapped`. before the scan, it asks once for your github username. type it, or press esc to skip.
+run `npx devwrap`. before the scan, it asks once for your github username. type it, or press esc to skip.
 
 - it calls `api.github.com` only when you give a username. press esc, or enter on an empty box, to skip.
 - it can suggest a name: the owner of the `github.com` origin remote of the folder you run it in (`git remote get-url origin`). it prints only the owner name, never the remote url. it reads no gh config and no credential file.

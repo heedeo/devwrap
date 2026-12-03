@@ -234,7 +234,7 @@ ${pair}
     <div class="k" style="color:var(--b4)">the other half</div>
     <h2 class="h2">github shows what you pushed. your agents know the rest.</h2>
     <p>devwrapped reads your claude code, codex and cursor history on your machine. 0 bytes sent unless you publish.</p>
-    <div class="cmd"><code>npx devwrapped</code><button type="button" id="cp" data-copy="npx devwrapped">copy</button></div>
+    <div class="cmd"><code>npx devwrap</code><button type="button" id="cp" data-copy="npx devwrap">copy</button></div>
   </div>
   <a class="btn" href="${esc(xHref)}" target="_blank" rel="noopener">post on x</a>
 </section>
@@ -262,7 +262,7 @@ function errorPage(user: string, n: string, message: string): string {
     { title: "github wrapped · devwrapped", description: message, path: `/github/${encodeURIComponent(user)}`, noindex: true },
     `<main class="wrap" style="padding-top:96px"><div class="k">github.com/${esc(user)}</div>
 <h1 class="h1" style="margin-top:10px">${esc(message)}</h1>
-<p class="lede" style="margin-top:16px">or run <b>npx devwrapped</b>. it reads your agent history and your git log on your machine.</p>
+<p class="lede" style="margin-top:16px">or run <b>npx devwrap</b>. it reads your agent history and your git log on your machine.</p>
 <p style="margin-top:28px"><a class="btn" href="/#github">try another username</a></p></main>`,
     { nonce: n },
   );

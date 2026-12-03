@@ -234,7 +234,7 @@ function header(path: string): string {
   <nav class="seg" aria-label="site">${LINKS.map(([k, h, t]) => `<a href="${h}"${cur(k)}>${t}</a>`).join("")}</nav>
   <div class="act">
     <a class="stars" href="${REPO_URL}" aria-label="${esc(starLabel)}">${STAR_SVG}<span class="w">star</span>${count ? `<b>${esc(count)}</b>` : ""}</a>
-    <button class="ncta" type="button" data-copy="npx devwrapped" aria-label="copy the command npx devwrapped"><span class="lbl"><span class="n">npx devwrapped</span><span class="y" aria-hidden="true">copied</span></span>${COPY_SVG}${CHECK_SVG}</button>
+    <button class="ncta" type="button" data-copy="npx devwrap" aria-label="copy the command npx devwrap"><span class="lbl"><span class="n">npx devwrap</span><span class="y" aria-hidden="true">copied</span></span>${COPY_SVG}${CHECK_SVG}</button>
     <button class="mb" type="button" aria-expanded="false" aria-controls="mnav" aria-label="menu">${MENU_SVG}</button>
   </div>
 </div>
@@ -281,7 +281,7 @@ function footer(): string {
 export function serverErrorPage(nonce: string): string {
   return page(
     { title: "something broke · devwrapped", description: "something broke. try again.", path: "/500", noindex: true },
-    `<main class="wrap" style="padding-top:96px"><div class="k">500</div><h1 class="h1" style="margin-top:10px">something broke. try again.</h1><p class="lede" style="margin-top:16px">if it keeps breaking, run <b>npx devwrapped</b>. it works without this site.</p><p style="margin-top:28px"><a class="btn" href="/">back to the leaderboard</a></p></main>`,
+    `<main class="wrap" style="padding-top:96px"><div class="k">500</div><h1 class="h1" style="margin-top:10px">something broke. try again.</h1><p class="lede" style="margin-top:16px">if it keeps breaking, run <b>npx devwrap</b>. it works without this site.</p><p style="margin-top:28px"><a class="btn" href="/">back to the leaderboard</a></p></main>`,
     { nonce },
   );
 }

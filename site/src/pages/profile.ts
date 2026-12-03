@@ -75,7 +75,7 @@ export function profilePage(o: { e: Entry; rank: { rank: number; of: number }; n
   const stats = cardStats(p);
   const v = verdictOf(p.bot.score);
   const url = `${ORIGIN}/u/${encodeURIComponent(e.handle)}`;
-  const xText = `my ${p.year} devwrapped score is ${p.score.total}. ${p.score.tier}, ${p.archetype.name.toLowerCase()}. what's yours? npx devwrapped`;
+  const xText = `my ${p.year} devwrapped score is ${p.score.total}. ${p.score.tier}, ${p.archetype.name.toLowerCase()}. what's yours? npx devwrap`;
   const xHref = `https://x.com/intent/post?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(url)}`;
 
   const card = `<article class="card" aria-label="${handle}'s devwrapped card">
@@ -87,7 +87,7 @@ export function profilePage(o: { e: Entry; rank: { rank: number; of: number }; n
     <div class="ship">shipped as ${esc(p.shipped.title)}.</div>
     <div class="strip"><span class="px">${p.score.total}<small>/100</small></span><div class="tl"><b>${esc(p.score.tier)}</b><span>devwrapped score</span></div></div>
     <div class="cells">${stats.map(([n, l]) => `<div><div class="px">${esc(n)}</div><div class="sm">${esc(l)}</div></div>`).join("")}</div>
-    <div class="ff"><span class="fm">${MARK}<b>heedeo</b></span><span><b>npx devwrapped</b> · ${SITE}</span></div>
+    <div class="ff"><span class="fm">${MARK}<b>heedeo</b></span><span><b>npx devwrap</b> · ${SITE}</span></div>
   </div>
 </article>`;
 
@@ -118,14 +118,14 @@ ${card}
   <div class="facts">${facts.map(([n, l]) => `<div><div class="px">${esc(n)}</div><div class="sm">${esc(l)}</div></div>`).join("")}</div>
   ${agents ? `<p class="rank" style="font-size:15px;margin-top:18px">with ${esc(agents)}${p.topModels.length ? `. top models: ${esc(p.topModels.join(", "))}` : ""}.</p>` : ""}
   <div class="acts"><a class="btn solid" href="${esc(xHref)}" target="_blank" rel="noopener">post on x</a><a class="btn" href="/#board">see the board</a></div>
-  <div class="make">make yours: <b>npx devwrapped</b>. it runs on your machine. 0 bytes sent unless you publish.</div>
+  <div class="make">make yours: <b>npx devwrap</b>. it runs on your machine. 0 bytes sent unless you publish.</div>
 </section>
 </main>`;
 
   return page(
     {
       title: `${e.handle}: ${p.score.total}, ${p.archetype.name.toLowerCase()} · devwrapped ${p.year}`,
-      description: `${e.handle} scored ${p.score.total}/100 (${p.score.tier}) on devwrapped ${p.year}. ${fmt(p.totals.prompts)} prompts to ai coding agents. what's yours? npx devwrapped`,
+      description: `${e.handle} scored ${p.score.total}/100 (${p.score.tier}) on devwrapped ${p.year}. ${fmt(p.totals.prompts)} prompts to ai coding agents. what's yours? npx devwrap`,
       path: `/u/${encodeURIComponent(e.handle)}`,
       image: `${ORIGIN}/og/${encodeURIComponent(e.handle)}.png?v=${e.updated_at.toString(36)}`,
       imageAlt: `${e.handle}'s devwrapped ${p.year} card: ${p.archetype.name}, score ${p.score.total}`,
@@ -138,7 +138,7 @@ ${card}
 export function notFoundPage(nonce: string, what = "no card here."): string {
   return page(
     { title: "not found · devwrapped", description: "this page does not exist.", path: "/404", noindex: true },
-    `<main class="wrap" style="padding-top:96px"><div class="k">404</div><h1 class="h1" style="margin-top:10px">${esc(what)}</h1><p class="lede" style="margin-top:16px">make your own card: run <b>npx devwrapped</b>.</p><p style="margin-top:28px"><a class="btn" href="/">back to the leaderboard</a></p></main>`,
+    `<main class="wrap" style="padding-top:96px"><div class="k">404</div><h1 class="h1" style="margin-top:10px">${esc(what)}</h1><p class="lede" style="margin-top:16px">make your own card: run <b>npx devwrap</b>.</p><p style="margin-top:28px"><a class="btn" href="/">back to the leaderboard</a></p></main>`,
     { nonce },
   );
 }

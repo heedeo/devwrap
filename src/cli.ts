@@ -28,7 +28,7 @@ gemini cli, copilot, cline, roo code, kilo code, aider and your git history.
 computed on your machine. github is opt-in.
 
 usage
-  npx devwrapped
+  npx devwrap
 
   it scans your machine, asks once for your github username (enter to
   continue, esc to skip), then opens your wrapped in the browser.

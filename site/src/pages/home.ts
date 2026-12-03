@@ -105,7 +105,7 @@ const ICON = (d: string) =>
 
 // Custom icons: a terminal, a machine that keeps its data, a card going up.
 const STEPS: [string, string, string][] = [
-  [ICON('<path d="M5 8h34v28H5z"/><path d="M5 14h34"/><path d="M12 21l5 4.5-5 4.5"/><path d="M21 30h10"/>'), "run it", "npx devwrapped in any terminal."],
+  [ICON('<path d="M5 8h34v28H5z"/><path d="M5 14h34"/><path d="M12 21l5 4.5-5 4.5"/><path d="M21 30h10"/>'), "run it", "npx devwrap in any terminal."],
   [ICON('<path d="M9 9h26v19H9z"/><path d="M4 34h36"/><path d="M16 18.5l4 4 8-8"/>'), "it reads locally", "agent history and git log. nothing leaves your machine."],
   [ICON('<path d="M10 18h24v20H10z"/><path d="M16 31h12"/><path d="M22 5v18"/><path d="M16 11l6-6 6 6"/>'), "publish if you want", "counts only, never prompts. delete it any time."],
 ];
@@ -138,7 +138,7 @@ export function homePage(o: { rows: Row[]; which: Board; year: number; nonce: st
     <div class="k">devwrapped ${o.year}</div>
     <h1 class="h1">your year with ai coding agents, as a story.</h1>
     <p class="lede">one command reads your local agent history and your git log, then writes a recap page with your score, your archetype and your rage count.</p>
-    <div class="cmd"><code><i>npx</i> devwrapped</code><button type="button" id="cp" data-copy="npx devwrapped">copy</button></div>
+    <div class="cmd"><code><i>npx</i> devwrapped</code><button type="button" id="cp" data-copy="npx devwrap">copy</button></div>
     <p class="agents">reads claude code, codex, cursor, opencode, gemini cli, copilot, cline, roo, kilo and aider. node 22 or later.</p>
   </div>
   <div class="r blue">
@@ -169,7 +169,7 @@ export function homePage(o: { rows: Row[]; which: Board; year: number; nonce: st
   ${
     o.rows.length
       ? `<table><thead><tr><th>rank</th><th>handle</th><th class="ar-col">archetype</th><th>tier</th><th class="sc">${esc(colLabel)}</th></tr></thead><tbody>${rows}</tbody></table>`
-      : `<table aria-hidden="true" style="border-bottom:0"><thead><tr><th>rank</th><th>handle</th><th class="ar-col">archetype</th><th>tier</th><th class="sc">${esc(colLabel)}</th></tr></thead></table><div class="empty"><b>${o.which === "week" ? "no new cards this week." : "no cards yet."}</b>be the first: run npx devwrapped, then press publish.</div>`
+      : `<table aria-hidden="true" style="border-bottom:0"><thead><tr><th>rank</th><th>handle</th><th class="ar-col">archetype</th><th>tier</th><th class="sc">${esc(colLabel)}</th></tr></thead></table><div class="empty"><b>${o.which === "week" ? "no new cards this week." : "no cards yet."}</b>be the first: run npx devwrap, then press publish.</div>`
   }
 </section>
 </main>
@@ -183,7 +183,7 @@ if(navigator.clipboard){navigator.clipboard.writeText(b.getAttribute("data-copy"
   return page(
     {
       title: "devwrapped: your year with ai coding agents",
-      description: "npx devwrapped turns your local claude code, codex and cursor history into a story of your year. runs on your machine. 0 bytes sent unless you publish.",
+      description: "npx devwrap turns your local claude code, codex and cursor history into a story of your year. runs on your machine. 0 bytes sent unless you publish.",
       path: o.which === "score" ? "/" : `/?board=${o.which}`,
     },
     body,

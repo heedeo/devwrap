@@ -16,7 +16,7 @@ export const SITE_ORIGIN = "https://wrapped.heedeo.com";
 
 export interface SharePayload {
   v: typeof SHARE_VERSION;
-  /** True for `npx devwrapped --demo`. The site keeps demo cards off the board. */
+  /** True for `npx devwrap --demo`. The site keeps demo cards off the board. */
   demo: boolean;
   year: number;
   /** Points and max only. The detail text is not sent. */

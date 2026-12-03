@@ -86,7 +86,7 @@ export function submitPage(o: { nonce: string; heedeoScript: string | null }): s
 <section class="sub none" id="empty" hidden style="display:block">
   <div class="k">publish your card</div>
   <h1 class="h2" style="margin-top:10px">nothing to publish here.</h1>
-  <p class="lede" style="margin-top:14px">run <b>npx devwrapped</b>, then press share and publish in your recap, or run <b>npx devwrapped --share</b>. that opens this page with your card.</p>
+  <p class="lede" style="margin-top:14px">run <b>npx devwrap</b>, then press share and publish in your recap, or run <b>npx devwrap --share</b>. that opens this page with your card.</p>
   <div class="acts" style="margin-top:24px"><a class="btn" href="/">back to the leaderboard</a></div>
 </section>
 </main>`;
@@ -151,7 +151,7 @@ $("f").addEventListener("submit",function(e){e.preventDefault();
   }).catch(function(){G.disabled=false;say("network error. try again.",true)});
 });
 function done(j){$("f").hidden=true;$("done").hidden=false;$("see").href="/u/"+encodeURIComponent(j.handle);$("tok").textContent=j.deleteToken;
-  var txt="my "+P.year+" devwrapped score is "+P.score.total+". "+P.score.tier+", "+P.archetype.name.toLowerCase()+". what's yours? npx devwrapped";
+  var txt="my "+P.year+" devwrapped score is "+P.score.total+". "+P.score.tier+", "+P.archetype.name.toLowerCase()+". what's yours? npx devwrap";
   $("post").href="https://x.com/intent/post?text="+encodeURIComponent(txt)+"&url="+encodeURIComponent(j.url);
   $("del").onclick=function(){if(!confirm("remove your card and free the handle?"))return;
     fetch("/api/share/"+encodeURIComponent(j.handle),{method:"DELETE",headers:{authorization:"Bearer "+j.deleteToken}}).then(function(r){
