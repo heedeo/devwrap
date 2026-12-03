@@ -117,6 +117,29 @@ test("graphql path: a past year covers Jan 1 to Dec 31", async () => {
   assert.deepEqual(g.window, { from: "2025-01-01", to: "2025-12-31" });
 });
 
+test("graphql path: top repos are sorted by commits, whatever the api order", async () => {
+  const body = fixture("graphql.json");
+  body.data.user.contributionsCollection.commitContributionsByRepository.reverse();
+  const f = mockFetch(() => json(body));
+  const g = await fetchGitHub("octo", { year: 2026, token: TOKEN, fetch: f, now: NOW });
+  assert.deepEqual(g.topRepos.map((r) => r.name), ["octo/widget", "other/lib"]);
+});
+
+test("graphql path: RATE_LIMITED with HTTP 200 names the reset time", async () => {
+  const reset = Date.parse("2026-12-03T12:45:00Z") / 1000;
+  const f = mockFetch(() =>
+    json(
+      { data: { user: null }, errors: [{ type: "RATE_LIMITED", message: "API rate limit exceeded for user ID 1." }] },
+      200,
+      { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(reset) },
+    ),
+  );
+  const e = await rejects(fetchGitHub("octo", { year: 2026, token: TOKEN, fetch: f, now: NOW }), "rate_limit");
+  assert.equal(e.resetAt, "2026-12-03T12:45:00.000Z");
+  assert.match(e.message, /resets at 12:45 UTC \(in 45 min\)/);
+  assert.ok(!e.message.includes(TOKEN));
+});
+
 test("graphql path: unknown user is a not_found error", async () => {
   const f = mockFetch(() => json(fixture("graphql-not-found.json")));
   const e = await rejects(fetchGitHub("nobody-here", { year: 2026, token: TOKEN, fetch: f, now: NOW }), "not_found");
@@ -302,8 +325,11 @@ test("title rules pick the first match", () => {
   assert.equal(t({ newRepos: 20 }), "the repo factory");
   assert.equal(t({ topRepos: [{ name: "x/app", commits: 240, stars: 1, language: "Go" }] }), "the solo founder");
   assert.equal(t({}), "the steady shipper");
-  // REST data: unknown numbers never match a rule.
-  assert.equal(t({ contributions: null, commits: null, prs: null, issues: null, reviews: null, weekendPct: null }), "the quiet year");
+  // Unknown numbers never match a rule, and never read as zero.
+  assert.equal(t({ contributions: null, commits: null, prs: 0, issues: 0, reviews: null, weekendPct: null }), "the steady shipper");
+  assert.equal(t({ contributions: null, commits: 0, prs: 0, issues: 0, reviews: null, weekendPct: null }), "the quiet year");
+  assert.equal(t({ commits: null, prs: 150 }), "the steady shipper");
+  assert.equal(t({ prs: null, issues: 60 }), "the steady shipper");
 });
 
 // ---------- worker safety, demo, cli ----------

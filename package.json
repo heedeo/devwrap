@@ -1,7 +1,7 @@
 {
   "name": "devwrapped",
   "version": "0.2.0",
-  "description": "Your year with AI coding agents. A local, open source recap of Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Copilot, Cline and Aider, plus your git history. Made by Heedeo. Nothing leaves your machine.",
+  "description": "Your year with AI coding agents. A local, open source recap of Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Copilot, Cline and Aider, plus your git history. Made by Heedeo. Nothing leaves your machine unless you opt in to the public GitHub year.",
   "type": "module",
   "bin": {
     "devwrapped": "dist/cli.mjs"

@@ -64,19 +64,23 @@ function hhmm(d: Date): string {
   return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`;
 }
 
-function errorFor(ctx: Ctx, res: Response, what: string): GitHubError {
-  const h = res.headers;
-  const remaining = h.get("x-ratelimit-remaining");
+/** A rate limit error that names the reset time from the response headers. */
+function rateLimitError(ctx: Ctx, h: Headers, status: number): GitHubError {
   const reset = Number(h.get("x-ratelimit-reset"));
   const retryAfter = Number(h.get("retry-after"));
-  if (res.status === 429 || (res.status === 403 && (remaining === "0" || retryAfter > 0))) {
-    let at: Date | null = null;
-    if (reset > 0) at = new Date(reset * 1000);
-    else if (retryAfter > 0) at = new Date(ctx.now.getTime() + retryAfter * 1000);
-    const mins = at ? Math.max(1, Math.ceil((at.getTime() - ctx.now.getTime()) / 60_000)) : null;
-    const when = at ? ` it resets at ${hhmm(at)} (in ${mins} min).` : " try again later.";
-    const hint = ctx.token ? "" : " set GITHUB_TOKEN for a higher limit.";
-    return new GitHubError("rate_limit", `github rate limit reached.${when}${hint}`, res.status, at ? at.toISOString() : null);
+  let at: Date | null = null;
+  if (reset > 0) at = new Date(reset * 1000);
+  else if (retryAfter > 0) at = new Date(ctx.now.getTime() + retryAfter * 1000);
+  const mins = at ? Math.max(1, Math.ceil((at.getTime() - ctx.now.getTime()) / 60_000)) : null;
+  const when = at ? ` it resets at ${hhmm(at)} (in ${mins} min).` : " try again later.";
+  const hint = ctx.token ? "" : " set GITHUB_TOKEN for a higher limit.";
+  return new GitHubError("rate_limit", `github rate limit reached.${when}${hint}`, status, at ? at.toISOString() : null);
+}
+
+function errorFor(ctx: Ctx, res: Response, what: string): GitHubError {
+  const h = res.headers;
+  if (res.status === 429 || (res.status === 403 && (h.get("x-ratelimit-remaining") === "0" || Number(h.get("retry-after")) > 0))) {
+    return rateLimitError(ctx, h, res.status);
   }
   if (res.status === 401) {
     return new GitHubError("auth", "github rejected the token (401). check GITHUB_TOKEN or GH_TOKEN.", 401);
@@ -88,6 +92,10 @@ function errorFor(ctx: Ctx, res: Response, what: string): GitHubError {
 }
 
 async function request(ctx: Ctx, path: string, what: string, body?: unknown): Promise<any> {
+  return (await requestFull(ctx, path, what, body)).json;
+}
+
+async function requestFull(ctx: Ctx, path: string, what: string, body?: unknown): Promise<{ json: any; headers: Headers }> {
   const headers: Record<string, string> = {
     accept: "application/vnd.github+json",
     "user-agent": USER_AGENT,
@@ -112,7 +120,7 @@ async function request(ctx: Ctx, path: string, what: string, body?: unknown): Pr
   }
   if (!res.ok) throw errorFor(ctx, res, what);
   try {
-    return await res.json();
+    return { json: await res.json(), headers: res.headers };
   } catch {
     throw new GitHubError("http", `api.github.com sent a reply that is not json for ${what}.`, res.status);
   }
@@ -215,21 +223,23 @@ const add = (m: Map<string, number>, k: string, n: number) => m.set(k, (m.get(k)
  * Only uses numbers that are known; null counts never match.
  */
 export function githubTitle(g: Omit<GitHubStats, "title">): string {
-  const commits = g.commits ?? 0;
-  const prs = g.prs ?? 0;
-  const issues = g.issues ?? 0;
-  const reviews = g.reviews ?? 0;
-  const total = g.contributions ?? commits + prs + issues + reviews;
+  const { commits, prs, issues, reviews } = g;
+  // The total is known from the calendar, or when every REST count is known.
+  const total =
+    g.contributions ??
+    (commits != null && prs != null && issues != null ? commits + prs + issues + (reviews ?? 0) : null);
   const top = g.topRepos[0];
   if (total === 0) return "the quiet year";
-  if (prs >= 100 && prs * 4 >= commits) return "the pr machine";
-  if (reviews >= 100 && reviews > prs) return "the gatekeeper";
-  if (issues >= 50 && issues > prs) return "the bug hunter";
-  if (g.weekendPct != null && g.weekendPct >= 35 && total >= 50) return "the weekend committer";
+  if (prs != null && commits != null && prs >= 100 && prs * 4 >= commits) return "the pr machine";
+  if (reviews != null && prs != null && reviews >= 100 && reviews > prs) return "the gatekeeper";
+  if (issues != null && prs != null && issues >= 50 && issues > prs) return "the bug hunter";
+  if (g.weekendPct != null && g.weekendPct >= 35 && total != null && total >= 50) return "the weekend committer";
   if (g.streak && g.streak.days >= 60) return "the streak keeper";
-  if ((g.newRepoStars ?? 0) >= 500) return "the star collector";
-  if ((g.newRepos ?? 0) >= 15) return "the repo factory";
-  if (top?.commits != null && commits >= 200 && top.commits >= commits * 0.8 && prs < 20) return "the solo founder";
+  if (g.newRepoStars != null && g.newRepoStars >= 500) return "the star collector";
+  if (g.newRepos != null && g.newRepos >= 15) return "the repo factory";
+  if (top?.commits != null && commits != null && prs != null && commits >= 200 && top.commits >= commits * 0.8 && prs < 20) {
+    return "the solo founder";
+  }
   return "the steady shipper";
 }
 
@@ -283,7 +293,7 @@ export const GRAPHQL_QUERY = `query($login: String!, $from: DateTime!, $to: Date
 }`;
 
 async function viaGraphql(ctx: Ctx, w: Win): Promise<GitHubStats> {
-  const json = await request(ctx, "/graphql", "the graphql query", {
+  const { json, headers } = await requestFull(ctx, "/graphql", "the graphql query", {
     query: GRAPHQL_QUERY,
     variables: { login: ctx.login, from: w.fromIso, to: w.toIso },
   });
@@ -291,7 +301,8 @@ async function viaGraphql(ctx: Ctx, w: Win): Promise<GitHubStats> {
   const u = json?.data?.user;
   if (!u) {
     const type = errors[0]?.type;
-    if (type === "RATE_LIMITED") throw new GitHubError("rate_limit", "github rate limit reached. try again in an hour.");
+    // GraphQL reports its rate limit as HTTP 200 with a RATE_LIMITED error.
+    if (type === "RATE_LIMITED") throw rateLimitError(ctx, headers, 200);
     if (!errors.length || type === "NOT_FOUND") throw new GitHubError("not_found", `no github user named "${ctx.login}".`);
     throw new GitHubError("http", "the github graphql api answered with an error.");
   }
@@ -326,7 +337,9 @@ async function viaGraphql(ctx: Ctx, w: Win): Promise<GitHubStats> {
     }
   };
 
-  const byRepo: any[] = Array.isArray(cc.commitContributionsByRepository) ? cc.commitContributionsByRepository : [];
+  const byRepo: any[] = (Array.isArray(cc.commitContributionsByRepository) ? [...cc.commitContributionsByRepository] : []).sort(
+    (a, b) => (num(b?.contributions?.totalCount) ?? 0) - (num(a?.contributions?.totalCount) ?? 0),
+  );
   const topRepos: GitHubStats["topRepos"] = [];
   let hiddenRepos = 0;
   for (const r of byRepo) {
