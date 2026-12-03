@@ -539,7 +539,9 @@ var IC = {
   replay: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M4 4v6h6"/><path d="M4 10l3-3h9v10H8"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M5 4l14 16M19 4L5 20"/></svg>',
   copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/></svg>',
-  link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M10 14l4-4"/><path d="M9 7l2-2a4 4 0 0 1 6 6l-2 2"/><path d="M15 17l-2 2a4 4 0 0 1-6-6l2-2"/></svg>'
+  link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M10 14l4-4"/><path d="M9 7l2-2a4 4 0 0 1 6 6l-2 2"/><path d="M15 17l-2 2a4 4 0 0 1-6-6l2-2"/></svg>',
+  soundOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="round"><path d="M3.5 9h4l5-4v14l-5-4h-4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>',
+  soundOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="round"><path d="M3.5 9h4l5-4v14l-5-4h-4z"/><path d="M16 9a4.2 4.2 0 0 1 0 6"/><path d="M18.6 6.4a8 8 0 0 1 0 11.2"/></svg>'
 };
 function icon(k) { return svgEl(IC[k]); }
 
@@ -2028,10 +2030,179 @@ if (S.demo) document.getElementById("demo").hidden = false;
 var ppBtn = document.getElementById("pp");
 ppBtn.appendChild(icon("pause"));
 
+/* ---------- sound ----------
+   off by default and opt-in. web audio only: every sound is made here, with no
+   files and no network. the context starts only inside a tap, click or key
+   (safari and ios need that). pausing the story suspends it. reduced motion
+   keeps the music, if the user turns it on, but plays no event effects. */
+var SKEY = "devwrap.sound", BPM = 96, STEP = 30 / BPM;
+var CHORDS = [[53, 57, 60, 64], [45, 52, 55, 60, 64], [50, 53, 57, 60, 64], [46, 53, 57, 62]]; /* fmaj7, am7, dm9, bbmaj7 */
+var SND = { want: false, ctx: null, music: null, fx: null, noise: null, timer: 0, next: 0, step: 0, waits: [], live: [], nodes: 0, fx_: 0, rises: 0, chimes: 0 };
+try { SND.want = localStorage.getItem(SKEY) === "1"; } catch (e) {}
+var sndBtn = E("button.ib", { id: "snd", type: "button" });
+ppBtn.parentNode.insertBefore(sndBtn, ppBtn);
+function sndIcon() {
+  sndBtn.innerHTML = ""; sndBtn.appendChild(icon(SND.want ? "soundOn" : "soundOff"));
+  sndBtn.setAttribute("aria-pressed", String(SND.want)); sndBtn.setAttribute("aria-label", SND.want ? "turn sound off" : "turn sound on");
+}
+sndIcon();
+function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function nd(n) { SND.nodes++; return n; }
+function sndInit() {
+  if (SND.ctx) return true;
+  var AC = window.AudioContext || window.webkitAudioContext, c;
+  if (!AC) return false;
+  try { c = new AC(); } catch (e) { return false; }
+  SND.ctx = c;
+  var comp = nd(c.createDynamicsCompressor()), master = nd(c.createGain());
+  master.gain.value = 0.25;
+  SND.music = nd(c.createGain()); SND.music.gain.value = 0;
+  SND.fx = nd(c.createGain()); SND.fx.gain.value = 0.9;
+  SND.music.connect(comp); SND.fx.connect(comp); comp.connect(master); master.connect(c.destination);
+  var len = c.sampleRate, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  SND.noise = b;
+  /* ios unlocks web audio on a sound that starts inside the gesture */
+  var u = nd(c.createBufferSource()); u.buffer = c.createBuffer(1, 1, 22050); u.connect(c.destination); u.start(0);
+  return true;
+}
+/* one enveloped voice: attack to peak, then an exponential fall to silence at t + len */
+function env(g, t, peak, a, len) {
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+}
+function tone(type, f, t, peak, a, len, out, f2) {
+  var c = SND.ctx, o = nd(c.createOscillator()), g = nd(c.createGain());
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + len * 0.6);
+  env(g, t, peak, a, len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.05);
+  return o;
+}
+function noise(t, len, peak, type, f, q, out, f2) {
+  var c = SND.ctx, s = nd(c.createBufferSource()), fl = nd(c.createBiquadFilter()), g = nd(c.createGain());
+  s.buffer = SND.noise; fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
+  if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + len * 0.8);
+  env(g, t, peak, Math.min(0.08, len / 4), len); s.connect(fl); fl.connect(g); g.connect(out);
+  s.start(t, Math.random() * 0.5); s.stop(t + len + 0.05);
+  return s;
+}
+/* warm pads: two detuned saws per note under a slow low-pass swell */
+function pad(ch, t, len) {
+  var c = SND.ctx, fl = nd(c.createBiquadFilter()), g = nd(c.createGain());
+  fl.type = "lowpass"; fl.Q.value = 0.6;
+  fl.frequency.setValueAtTime(420, t); fl.frequency.linearRampToValueAtTime(1100, t + len * 0.5); fl.frequency.linearRampToValueAtTime(520, t + len + 1.6);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.32, t + 1.4); g.gain.setValueAtTime(0.32, t + len - 0.2); g.gain.linearRampToValueAtTime(0.0001, t + len + 1.6);
+  fl.connect(g); g.connect(SND.music);
+  ch.forEach(function (m) {
+    [-7, 7].forEach(function (dt) {
+      var o = nd(c.createOscillator()), v = nd(c.createGain());
+      o.type = "sawtooth"; o.frequency.value = mtof(m); o.detune.value = dt; v.gain.value = 0.045;
+      o.connect(v); v.connect(fl); o.start(t); o.stop(t + len + 1.7);
+    });
+  });
+}
+/* one eighth note of the loop: pads every two bars, bass each bar, a soft kick, ticks and a light snap */
+function beat(n, t) {
+  var bar = Math.floor(n / 8), e = n % 8, ch = CHORDS[Math.floor(bar / 2) % CHORDS.length], m = SND.music;
+  if (n % 16 === 0) pad(ch, t, 16 * STEP);
+  if (e === 0) tone("sine", mtof(ch[0] - 12), t, 0.2, 0.02, 4 * STEP, m);
+  if (e === 5 && bar % 2) tone("sine", mtof(ch[0] - 5), t, 0.12, 0.02, 2 * STEP, m);
+  if (e === 0 || e === 4 || (e === 7 && bar % 4 === 3)) tone("sine", 120, t, e === 7 ? 0.28 : 0.5, 0.005, 0.32, m, 44);
+  if (e === 2 || e === 6) noise(t, 0.12, 0.07, "bandpass", 1700, 0.9, m);
+  if (e % 2) noise(t, 0.045, e === 3 || e === 7 ? 0.05 : 0.03, "highpass", 7200, 0.7, m);
+}
+function sndLoop() {
+  var c = SND.ctx;
+  SND.timer = setTimeout(sndLoop, 60);
+  if (!c || c.state !== "running" || !SND.want) return;
+  if (SND.next < c.currentTime) SND.next = c.currentTime + 0.06;
+  while (SND.next < c.currentTime + 0.3) { beat(SND.step, SND.next); SND.step++; SND.next += STEP; }
+}
+function sndCancel() {
+  SND.waits.forEach(clearTimeout); SND.waits = [];
+  var c = SND.ctx;
+  SND.live.forEach(function (o) { try { o.stop(c.currentTime + 0.02); } catch (e) {} });
+  SND.live = [];
+}
+function sndSync() {
+  var c = SND.ctx;
+  if (!c) return;
+  var g = SND.music.gain, t = c.currentTime;
+  if (SND.want && !paused()) {
+    if (c.state !== "running" && c.resume) c.resume().catch(function () {});
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(1, t + 1.2);
+    if (!SND.timer) sndLoop();
+  } else if (!SND.want) {
+    sndCancel();
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 0.25);
+    setTimeout(function () { if (!SND.want && c.state === "running") c.suspend().catch(function () {}); }, 320);
+  } else if (c.state === "running") c.suspend().catch(function () {});
+}
+/* effects play only when sound is on, the story runs and motion is allowed */
+function fxOK() { return SND.want && SND.ctx && !paused() && !RM; }
+function sndWhoosh() {
+  if (!fxOK()) return;
+  var t = SND.ctx.currentTime + 0.01;
+  SND.fx_++;
+  noise(t, 0.42, 0.3, "bandpass", 320, 1.4, SND.fx, 2600);
+  tone("sine", 2100, t + 0.02, 0.06, 0.003, 0.05, SND.fx);
+}
+function sndRise(delay, len) {
+  if (!fxOK()) return;
+  var c = SND.ctx, t = c.currentTime + delay / 1000, d = len / 1000, g = nd(c.createGain());
+  SND.rises++;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.06, t + d * 0.85); g.gain.linearRampToValueAtTime(0.0001, t + d + 0.06);
+  g.connect(SND.fx);
+  [["triangle", 1], ["sine", 2]].forEach(function (v) {
+    var o = nd(c.createOscillator()), vg = nd(c.createGain());
+    o.type = v[0]; vg.gain.value = 1 / v[1];
+    o.frequency.setValueAtTime(196 * v[1], t); o.frequency.exponentialRampToValueAtTime(784 * v[1], t + d);
+    o.connect(vg); vg.connect(g); o.start(t); o.stop(t + d + 0.1);
+    SND.live.push(o);
+  });
+  SND.live.push(tone("sine", 1568, t + d, 0.07, 0.004, 0.22, SND.fx));
+}
+function sndChime(after) {
+  if (!fxOK()) return;
+  SND.waits.push(setTimeout(function () {
+    if (!fxOK()) return;
+    var c = SND.ctx, t = c.currentTime + 0.01;
+    SND.chimes++;
+    [76, 79, 83, 88].forEach(function (m, i) {
+      var at = t + i * 0.075;
+      tone("sine", mtof(m), at, 0.11, 0.004, 1.8, SND.fx);
+      tone("sine", mtof(m) * 2.76, at, 0.025, 0.002, 0.6, SND.fx);
+    });
+  }, after));
+}
+/* a new slide: stop the last slide's sounds, whoosh in, and chime when a reveal lands */
+var CHIME_AT = { score: 2100, archetype: 3250, ghreveal: 900 };
+function sndSlide(r) {
+  if (!SND.ctx) return;
+  sndCancel();
+  sndWhoosh();
+  if (CHIME_AT[r.def.key] != null) sndChime(CHIME_AT[r.def.key]);
+}
+function sndSave() { try { localStorage.setItem(SKEY, SND.want ? "1" : "0"); } catch (e) {} }
+sndBtn.addEventListener("click", function (e) {
+  e.stopPropagation();
+  SND.want = !SND.want;
+  sndSave(); sndIcon();
+  if (SND.want && !sndInit()) { SND.want = false; sndIcon(); return; }
+  sndSync();
+});
+/* a remembered "on" waits for the first tap or key: browsers block audio before one */
+function sndArm(e) {
+  if (!SND.want || (e.target && e.target.closest && e.target.closest("#snd"))) return;
+  if (!SND.ctx && !sndInit()) return;
+  if (SND.ctx.state !== "running" && !paused()) sndSync();
+}
+["pointerup", "touchend", "click", "keydown"].forEach(function (ev) { document.addEventListener(ev, sndArm, true); });
+
 function paused() { for (var k in pauses) if (pauses[k]) return true; return false; }
 function setPause(k, v) {
   pauses[k] = v;
   if (k === "user") { ppBtn.innerHTML = ""; ppBtn.appendChild(icon(v ? "play" : "pause")); ppBtn.setAttribute("aria-label", v ? "play" : "pause"); }
+  sndSync();
 }
 function durOf(r) { if (r.def.last) return Infinity; if (r.def.wait && !r.answered) return Infinity; return r.def.dur || DUR; }
 
@@ -2062,7 +2233,9 @@ function fitText(el) {
   });
 }
 function runCounts(el) {
-  Array.prototype.forEach.call(el.querySelectorAll("[data-c]"), function (n) {
+  var cs = el.querySelectorAll("[data-c]");
+  if (cs.length && !RM) sndRise(350, 1700);
+  Array.prototype.forEach.call(cs, function (n) {
     if (RM) { n.textContent = n._f(n._v); return; }
     var t0 = null, D = 1700, delay = 350;
     n.textContent = n._f(0);
@@ -2090,6 +2263,7 @@ function go(i) {
   stage.style.setProperty("--chrome", r.th.fg);
   void r.el.offsetWidth;
   r.el.classList.add("play");
+  sndSlide(r);
   runCounts(r.el);
   paint();
 }
@@ -2233,7 +2407,11 @@ if (/debug/.test(location.hash)) window.__recap = {
   slides: function () { return slides.map(function (r) { return r.def.key; }); },
   draw: function (c2, size, names) { return loadFonts().then(function () { drawCard(c2, slides[cur], size, names); }); },
   text: shareText, xtext: function (names) { return xText(slides[cur], !!names); },
-  freeze: function (t) { FREEZE = t == null ? null : t; }
+  freeze: function (t) { FREEZE = t == null ? null : t; },
+  sound: function () {
+    var st = null; try { st = localStorage.getItem(SKEY); } catch (e) {}
+    return { want: SND.want, state: SND.ctx ? SND.ctx.state : "none", nodes: SND.nodes, whooshes: SND.fx_, rises: SND.rises, chimes: SND.chimes, stored: st };
+  }
 };
 
 loadFonts().then(function () { if (cur >= 0) fitSlide(slides[cur].el); });

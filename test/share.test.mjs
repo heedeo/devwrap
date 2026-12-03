@@ -137,3 +137,19 @@ test("story template keeps the hooks the site's /github/:user page uses", () => 
   assert.match(t, /RAW\.mode === "github"/);
   assert.doesNotMatch(t, / on[a-z]+="/, "inline handlers would break the site's nonce CSP");
 });
+
+test("story sound: off by default, web audio only, started from a gesture, storage wrapped", () => {
+  const t = src("src/page/template.html");
+  assert.match(t, /var SND = \{ want: false,/, "sound starts off");
+  assert.doesNotMatch(t, /<audio|new Audio\(|\.(mp3|wav|ogg|m4a)\b/i, "no audio files");
+  assert.equal(t.match(/new AC\(\)/g).length, 1, "one place makes the audio context");
+  const init = t.slice(t.indexOf("function sndInit()"), t.indexOf("function env("));
+  assert.ok(init.includes("new AC()"), "only sndInit makes it");
+  // sndInit runs from the toggle click or the first tap or key, never at load
+  const calls = t.match(/sndInit\(\)/g).length;
+  assert.equal(calls, 3, "declaration, toggle click, first gesture");
+  assert.match(t, /\["pointerup", "touchend", "click", "keydown"\]\.forEach\(function \(ev\) \{ document\.addEventListener\(ev, sndArm, true\); \}\)/);
+  for (const line of t.split("\n").filter((l) => l.includes("localStorage."))) assert.match(line, /try \{/, line.trim());
+  assert.match(t, /master\.gain\.value = 0\.25;/);
+  assert.match(t, /function fxOK\(\) \{ return SND\.want && SND\.ctx && !paused\(\) && !RM; \}/, "reduced motion: no event effects");
+});
