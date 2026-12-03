@@ -226,7 +226,8 @@ const LINKS: [NavKey | "how", string, string][] = [
 function header(path: string): string {
   const on = navKey(path);
   const cur = (k: string) => (k === on ? ' aria-current="page"' : "");
-  const count = STARS == null ? "" : compact(STARS);
+  // Hide a small count: "star 0" reads worse than "star".
+  const count = STARS == null || STARS < 25 ? "" : compact(STARS);
   const starLabel = `star heedeo/devwrapped on github${count ? `, ${count} stars` : ""}`;
   return `<header class="hd" id="hd"><div class="wrap">
 <div class="top">
