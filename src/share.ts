@@ -148,6 +148,7 @@ export function decodeSharePayload(fragment: string): unknown {
  * The submit page URL. The data rides in the fragment (after #), which the
  * browser never sends to a server. The site reads it only in the page.
  */
-export function shareUrl(payload: SharePayload, origin: string = SITE_ORIGIN): string {
-  return `${origin.replace(/\/+$/, "")}/submit#${encodeSharePayload(payload)}`;
+export function shareUrl(payload: SharePayload, origin: string = SITE_ORIGIN, ref: string | null = null): string {
+  const q = ref && /^[a-z0-9_-]{2,24}$/.test(ref) ? `?ref=${ref}` : "";
+  return `${origin.replace(/\/+$/, "")}/submit${q}#${encodeSharePayload(payload)}`;
 }

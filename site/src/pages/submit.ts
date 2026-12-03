@@ -81,6 +81,11 @@ export function submitPage(o: { nonce: string; heedeoScript: string | null }): s
         <label class="lb" for="x">x handle <span class="mute">(optional)</span></label>
         <div class="field"><span>@</span><input id="x" name="x" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       </div>
+      <div class="grp">
+        <label class="lb" for="ref">invited by <span class="mute">(optional)</span></label>
+        <div class="field"><span>devwrap.heedeo.com/u/</span><input id="ref" name="ref" maxlength="24" pattern="[a-z0-9_\\-]{2,24}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+        <div class="hint">the handle that sent you here. it joins your crew. leave it empty if nobody did.</div>
+      </div>
       <button class="btn solid go" id="go" type="submit">publish</button>
       <div class="msg" id="msg" role="status" aria-live="polite"></div>
     </form>
@@ -151,17 +156,21 @@ if(P.days){var dn={};P.days.forEach(function(a){(a.d||[]).forEach(function(r){dn
 if(P.longestSession)row("longest session",n(P.longestSession.minutes)+" minutes");
 if(P.demo)row("demo data","yes. demo cards stay off the board.");
 $("raw").textContent=JSON.stringify(P,null,2);
-var H=$("h"),X=$("x"),M=$("msg"),G=$("go"),CH=null;
+var H=$("h"),X=$("x"),R=$("ref"),M=$("msg"),G=$("go"),CH=null;
 H.value=ls("dw:handle")||"";
+var qr="";try{qr=(new URLSearchParams(location.search).get("ref")||"").toLowerCase()}catch(e){}
+R.value=/^[a-z0-9_-]{2,24}$/.test(qr)?qr:(ls("dw:ref")||"");
+R.addEventListener("input",function(){var v=R.value.toLowerCase().replace(/[^a-z0-9_-]/g,"");if(v!==R.value)R.value=v});
 H.addEventListener("input",function(){var v=H.value.toLowerCase().replace(/[^a-z0-9_-]/g,"");if(v!==H.value)H.value=v;CH=null;G.textContent="publish"});
 function say(t,err){M.textContent=t;M.className="msg"+(err?" err":"")}
 function ident(){if(!window.heedeo||!window.heedeo.identify)return Promise.resolve(null);return window.heedeo.identify().then(function(r){return r&&r.token||null},function(){return null})}
 $("f").addEventListener("submit",function(e){e.preventDefault();
   var h=H.value;if(!/^[a-z0-9_-]{2,24}$/.test(h)){say("use 2 to 24 characters: a to z, 0 to 9, _ and -.",true);H.focus();return}
+  var rf=R.value;if(rf&&!/^[a-z0-9_-]{2,24}$/.test(rf)){say("invited by: use 2 to 24 characters, or leave it empty.",true);R.focus();return}
   G.disabled=true;say(CH?"confirming":"publishing");
   ident().then(function(tok){
     var body={payload:P,handle:h};var x=X.value.replace(/^@/,"");if(x)body.x=x;
-    var dt=ls("dw:token:"+h);if(dt)body.deleteToken=dt;if(tok)body.heedeoToken=tok;if(CH)body.challenge=CH;
+    var dt=ls("dw:token:"+h);if(dt)body.deleteToken=dt;if(tok)body.heedeoToken=tok;if(CH)body.challenge=CH;if(rf&&rf!==h)body.ref=rf;
     return fetch("/api/share",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return{s:r.status,j:j}})});
   }).then(function(res){G.disabled=false;var j=res.j||{};
     if(res.s===200){ls("dw:handle",j.handle);ls("dw:token:"+j.handle,j.deleteToken);done(j);return}

@@ -1,8 +1,10 @@
 // devwrap: your year with AI coding agents. Made by Heedeo.
 // Reads local history, writes one self-contained HTML recap, and opens it.
-// The local scan sends nothing anywhere. The only network call is the opt-in
-// GitHub year: public data from api.github.com, and only when the user gives
-// a username. Source: https://github.com/heedeo/devwrap
+// The local scan sends nothing anywhere. Network calls are opt-in only:
+// the GitHub year (public data from api.github.com, when the user gives a
+// username), `vs <handle>` (reads that handle's public card), publishing
+// (counts only, after a "y"), and, after a publish, one count of duels.
+// Source: https://github.com/heedeo/devwrap
 import { existsSync, writeFileSync, chmodSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { join, resolve } from "node:path";
@@ -12,11 +14,15 @@ import template from "./page/template.html";
 import { collect } from "./collect.js";
 import { demoStats } from "./demo.js";
 import { renderHtml, shareUrlFor } from "./html.js";
+import { buildSharePayload } from "./share.js";
+import { localSide, makeDuel, type Duel } from "./duel.js";
+import { cleanHandle, fetchDuelCard, fetchSince, publishCard } from "./net.js";
+import { comeBackLine, readState, writeState, type State } from "./state.js";
 import { fetchGitHub, isValidGitHubUser } from "./github.js";
 import { suggestGitHubUser } from "./remote.js";
 import {
   BLUE, LIME, PINK, LiveSteps, Term, bigDigits, clip, colorLevel, easeOut, gradientAt, makePaint, promptGitHub, strip,
-  promptPublish, shouldAskPublish,
+  promptHandle, promptPublish, shouldAskPublish,
 } from "./term.js";
 import type { GitHubStats, Stats } from "./types.js";
 
@@ -30,12 +36,15 @@ computed on your machine. github is opt-in.
 
 usage
   npx devwrap
+  npx devwrap vs <handle>
 
   it scans your machine, asks once for your github username (enter to
   continue, esc to skip), then opens your wrapped in the browser.
   last, it asks if you want to publish your card (default no). yes
-  opens devwrap.heedeo.com/submit, where you pick a handle. the cli
-  sends nothing itself.
+  asks for a handle and publishes counts only, never prompts.
+
+  vs <handle> puts your year next to <handle>'s published card: five
+  rows, each side wins something. it reads their public counts only.
 
 options
   --year <yyyy>   year to recap (default: this year, or last year in january)
@@ -58,6 +67,11 @@ privacy
   is local only: git config github.user, or a github.com remote owner of
   the repos your agents worked in that matches your git user.name or a
   fork you push to. otherwise there is no suggestion.
+  vs <handle> reads that handle's public card from devwrap.heedeo.com.
+  it sends nothing about you. publish sends counts only: totals, per-day
+  counts per agent and closed-set names. after a publish, the handle and
+  its delete token stay in ~/.devwrap/state.json (owner-only), and later
+  runs ask devwrap.heedeo.com how many people dueled you.
   the html recap holds a few of your own prompt snippets, so it is
   written with owner-only permissions. share cards never include them.
 
@@ -377,7 +391,8 @@ async function githubYear(user: string, year: number, steps: LiveSteps): Promise
 
 // ---------- main ----------
 async function main() {
-  const { values } = parseArgs({
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
     options: {
       year: { type: "string" },
       out: { type: "string" },
@@ -396,6 +411,20 @@ async function main() {
 
   if (values.help) return void process.stdout.write(HELP);
   if (values.version) return void process.stdout.write(VERSION + "\n");
+
+  // `vs <handle>` is the only subcommand.
+  let vsHandle: string | null = null;
+  if (positionals.length) {
+    if (positionals[0] !== "vs" || positionals.length !== 2) {
+      process.stderr.write(`unknown command: ${positionals.join(" ").slice(0, 60)}\nusage: npx devwrap, or npx devwrap vs <handle>\n`);
+      process.exit(2);
+    }
+    vsHandle = cleanHandle(positionals[1]);
+    if (!vsHandle) {
+      process.stderr.write(`devwrap vs: "${positionals[1].slice(0, 40)}" is not a handle. use 2 to 24 characters: a to z, 0 to 9, _ and -.\n`);
+      process.exit(2);
+    }
+  }
 
   const now = new Date();
   const year = values.year ? Number(values.year) : now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
@@ -417,10 +446,14 @@ async function main() {
   const ask = interactive && !noGh && flagUser === undefined;
   const suggestion = ask ? suggestGitHubUser() : Promise.resolve(null);
 
+  const state = values.demo ? null : readState();
+  if (state && vsHandle === state.handle) vsHandle = null; // no duel against yourself
+
   if (!values.json) {
     const head = values.demo ? "demo data." : "computed on your machine.";
-    const tail = flagUser !== undefined ? "github: public api, opted in." : ask ? "github is opt-in." : values.demo ? "" : "0 bytes sent.";
-    await intro(year, `${head} ${tail}`.trim());
+    const net = vsHandle ? `vs: reads @${vsHandle}'s public card.` : state ? `checks duels for @${state.handle}.` : "";
+    const tail = flagUser !== undefined ? "github: public api, opted in." : ask ? "github is opt-in." : values.demo || net ? "" : "0 bytes sent.";
+    await intro(year, `${head} ${net} ${tail}`.replace(/\s+/g, " ").trim());
   }
 
   let user: string | null = flagUser ?? null;
@@ -428,6 +461,10 @@ async function main() {
     user = (await promptGitHub(term, await suggestion)).user;
     out();
   }
+
+  // The opponent's card and the duel count load while the scan runs. Both fail silently.
+  const cardP = vsHandle ? fetchDuelCard(vsHandle) : Promise.resolve(null);
+  const sinceP = state && !values.json ? fetchSince(state.handle, state.token, state.seenAt) : Promise.resolve(null);
 
   // Scan and github run side by side, as lanes of one step list.
   const steps = new LiveSteps(process.stderr, E, errTTY, errTTY && !still);
@@ -454,6 +491,9 @@ async function main() {
   // undefined: no name was given. --demo then keeps its synthetic github year.
   if (gh !== undefined) stats.github = gh;
   else if (!values.demo || noGh) stats.github = null;
+  const card = await cardP;
+  if (card && vsHandle) stats.duel = makeDuel(vsHandle, localSide(stats.year, stats.perDay, stats.longestSession?.minutes ?? null), card);
+  if (state) stats.me = { handle: state.handle };
   if (!values.json) out();
 
   if (values.json) {
@@ -476,6 +516,19 @@ async function main() {
     term.stopKeys();
     term.showCursor();
   }
+  if (stats.duel) {
+    for (const l of duelRows(stats.duel)) out(l);
+    out();
+  }
+  // The come-back line: real counts from the server, or nothing.
+  const back = comeBackLine(await sinceP);
+  if (state) {
+    if (back) {
+      out("  " + bold(back) + dim("  devwrap.heedeo.com/u/" + state.handle));
+      out();
+    }
+    writeState({ ...state, seenAt: Date.now() });
+  }
 
   // Publish is opt-in and happens on the site. The CLI only opens the submit
   // page, whose data rides in the URL fragment. It sends nothing itself.
@@ -491,21 +544,76 @@ async function main() {
     hasUrl: !!submitUrl && stats.agents.length > 0,
   });
   let publish = false;
+  let openSubmit = false;
   if (askPub) {
     try {
       publish = await promptPublish(term);
     } finally {
       term.stopKeys();
     }
-    out(
-      publish
-        ? "  " + dim("opening ") + blue("devwrap.heedeo.com/submit") + dim(". nothing is sent until you press publish there.")
-        : "  " + dim("not published. the get your link button in your wrapped does it later."),
-    );
+    if (publish) {
+      const r = await publishFromTerminal(stats, state);
+      if (r === "cancel") out("  " + dim("not published. the get your link button in your wrapped does it later."));
+      else if (r) {
+        // The recap shows the real link on its share image from now on.
+        stats.me = { handle: r.handle };
+        writeFileSync(outFile, renderHtml(template, stats), { mode: 0o600 });
+      } else openSubmit = true;
+    } else out("  " + dim("not published. the get your link button in your wrapped does it later."));
     out();
   }
   if (willOpen) openFile(outFile);
-  if (publish) openFile(submitUrl);
+  if (openSubmit) openFile(submitUrl);
+}
+
+/** The duel in the terminal: a short table, then the line. */
+function duelRows(d: Duel): string[] {
+  const rows = [bold(`you vs @${d.handle}`) + dim(`  ${d.you} : ${d.them}`), ""];
+  const w = Math.max(...d.rows.map((r) => r.you.length), 3);
+  for (const r of d.rows) {
+    const y = r.win === "you" ? blue(bold(r.you.padEnd(w))) : dim(r.you.padEnd(w));
+    const t = r.win === "them" ? blue(bold(r.them)) : dim(r.them);
+    rows.push(y + "  " + dim(r.label.padEnd(16)) + t);
+  }
+  rows.push("");
+  rows.push(d.line + dim("  self-reported."));
+  return box(rows);
+}
+
+/**
+ * Publish from the terminal: counts only, the same payload /submit shows.
+ * A saved handle republishes with its token. Otherwise it asks for a handle,
+ * and once more if that one is taken. Returns null when the browser should take over,
+ * and "cancel" when the user pressed esc at the handle.
+ */
+async function publishFromTerminal(stats: Stats, state: State | null): Promise<{ handle: string; url: string } | "cancel" | null> {
+  const payload = buildSharePayload(stats);
+  const ref = stats.duel?.handle ?? null;
+  let handle = state?.handle ?? null;
+  for (let tries = 0; tries < 2; tries++) {
+    if (!handle) {
+      handle = await promptHandle(term, "");
+      if (!handle) return "cancel";
+    }
+    out("  " + dim("publishing counts only to devwrap.heedeo.com"));
+    const r = await publishCard({ payload, handle, token: state && state.handle === handle ? state.token : null, ref });
+    if (r.ok) {
+      writeState({ v: 1, handle: r.handle, token: r.token, seenAt: state?.seenAt || Date.now() });
+      out("  " + P.fg(LIME)("✓") + "  " + bold("your devwrap is live: ") + blue(r.url.replace(/^https?:\/\//, "")));
+      out("  " + dim("friends can duel you: ") + bold(`npx devwrap vs ${r.handle}`));
+      out("  " + dim("your handle and delete token are in ~/.devwrap/state.json."));
+      return { handle: r.handle, url: r.url };
+    }
+    if (r.error === "taken" && !(state && state.handle === handle)) {
+      out("  " + dim(r.message));
+      handle = null;
+      continue;
+    }
+    out("  " + dim(r.message + " opening devwrap.heedeo.com/submit instead. nothing is sent until you press publish there."));
+    return null;
+  }
+  out("  " + dim("opening devwrap.heedeo.com/submit. nothing is sent until you press publish there."));
+  return null;
 }
 
 // Put the terminal back on every exit path.

@@ -642,7 +642,58 @@ export function publishKey(k: Key): boolean | null {
 }
 
 export const PUBLISH_QUESTION = "publish your card to devwrap.heedeo.com?";
-export const PUBLISH_HINT = "you pick a handle, only counts are sent.";
+export const PUBLISH_HINT = "you pick a handle here. only counts are sent, never prompts.";
+
+/** One key for the handle prompt: a to z, 0 to 9, _ and -, 24 at most. */
+export function handleKey(value: string, k: Key): { value: string; done?: "submit" | "cancel" } {
+  if (k.name === "enter") return { value, done: /^[a-z0-9_-]{2,24}$/.test(value) ? "submit" : undefined };
+  if (k.name === "esc" || k.name === "ctrl-d" || k.name === "ctrl-c") return { value, done: "cancel" };
+  if (k.name === "backspace") return { value: value.slice(0, -1) };
+  if (k.name === "kill" || k.name === "word") return { value: "" };
+  if ((k.name === "char" || k.name === "paste") && k.text) {
+    const add = k.text.toLowerCase().replace(/^@/, "").replace(/[^a-z0-9_-]/g, "");
+    return { value: (value + add).slice(0, 24) };
+  }
+  return { value };
+}
+
+/** Ask for a handle on one line. Enter takes a valid handle. Esc cancels (null). No answer in `timeoutMs` cancels. */
+export function promptHandle(term: Term, initial = "", timeoutMs = 120_000): Promise<string | null> {
+  const p = term.paint;
+  let value = initial.replace(/[^a-z0-9_-]/g, "").slice(0, 24);
+  let drawn = false;
+  const draw = () => {
+    const ok = /^[a-z0-9_-]{2,24}$/.test(value);
+    const line1 = "  " + p.dim("handle  devwrap.heedeo.com/u/") + p.bold(value) + p.fg(PINK)("█");
+    const line2 = "  " + p.dim(value && !ok ? "2 to 24 characters: a to z, 0 to 9, _ and -." : "enter to publish, esc to skip.");
+    term.write((drawn ? "\x1b[2A" : "") + "\r\x1b[2K" + line1 + "\n\r\x1b[2K" + line2 + "\n");
+    drawn = true;
+  };
+  term.hideCursor();
+  term.bracketedPaste(true);
+  draw();
+  return new Promise((resolve) => {
+    const done = (v: string | null) => {
+      clearTimeout(timer);
+      term.setHandler(null);
+      term.bracketedPaste(false);
+      term.stopKeys();
+      term.write("\x1b[2A\r\x1b[J");
+      term.write("  " + (v ? `${p.fg(LIME)("✓")}  ${p.dim("handle".padEnd(10))}${p.bold(v)}` : `${p.dim("-")}  ${p.dim("not published")}`) + "\n");
+      term.showCursor();
+      resolve(v);
+    };
+    const timer = setTimeout(() => done(null), timeoutMs);
+    term.setHandler((k) => {
+      const r = handleKey(value, k);
+      value = r.value;
+      if (r.done === "submit") return done(value);
+      if (r.done === "cancel") return done(null);
+      draw();
+    });
+    term.startKeys();
+  });
+}
 
 /**
  * Ask once, default no. The CLI sends nothing: on yes it opens the submit

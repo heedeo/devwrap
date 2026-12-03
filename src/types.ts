@@ -2,6 +2,7 @@
 // (which renders them). Everything here is computed on the user's machine.
 // Fields marked LOCAL-ONLY may contain the user's own words and must never be
 // drawn on a share card or sent anywhere.
+import type { Duel } from "./duel.js";
 
 export type AgentId =
   | "claude"
@@ -257,6 +258,11 @@ export interface Stats {
    * safe for share cards.
    */
   github?: GitHubStats | null;
+
+  /** `npx devwrap vs <handle>`: the rows the CLI picked. Missing when there was no duel. */
+  duel?: Duel | null;
+  /** The user's own published handle, from ~/.devwrap/state.json. For the share image link. */
+  me?: { handle: string } | null;
 }
 
 /**

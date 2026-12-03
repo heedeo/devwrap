@@ -11,7 +11,8 @@ function scriptSafe(s: string): string {
 export function shareUrlFor(stats: Stats): string {
   if (stats.demo) return "";
   try {
-    return shareUrl(buildSharePayload(stats));
+    // After a duel, the opponent is the "invited by" handle on /submit.
+    return shareUrl(buildSharePayload(stats), undefined, stats.duel?.handle ?? null);
   } catch {
     return "";
   }

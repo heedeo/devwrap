@@ -3,10 +3,11 @@ import geistWoff2 from "../../assets/Geist-Variable.woff2";
 import pixelWoff2 from "../../assets/GeistPixel-Square.woff2";
 import { artSvg } from "./art";
 import {
-  board, BOARDS, boardYear, crewBoard, DEFAULT_BOARD, deleteHandle, getEntry, handleExists, handleOwner, rankOf,
-  recruitCount, saveEntry, storedDays, type Board,
+  board, BOARDS, boardYear, crewBoard, DEFAULT_BOARD, deleteHandle, dueledSince, getEntry, handleExists, handleOwner, rankOf,
+  recordVsHit, recruitCount, saveEntry, storedDays, type Board,
 } from "./db";
 import { parseBounds, scorePublish, type Bounds } from "./integrity";
+import { duelCard } from "./duel";
 import { heedeoOn, type Env } from "./env";
 import { allow, b64url, checkChallenge, ipKey, makeChallenge, newToken, same, sha256 } from "./guard";
 import { HANDLE } from "./handle";
@@ -17,6 +18,7 @@ import { homePage } from "./pages/home";
 import { githubRoute, githubOgRoute } from "./pages/github";
 import { notFoundPage, profilePage, profileStoryHtml } from "./pages/profile";
 import { submitPage } from "./pages/submit";
+import { vsPage } from "./pages/vs";
 import { loadStars } from "./stars";
 import { parseShareRequest } from "./validate";
 import { CORS, homeMd, leaderboardJson, llmsFullTxt, llmsTxt, markdownResponse, preflight, profileMd, textResponse, wantsMarkdown, type PageLink } from "./agent";
@@ -151,6 +153,29 @@ async function publish(req: Request, env: Env): Promise<Response> {
   return json(200, { url: `${ORIGIN}/u/${r.handle}`, handle: r.handle, deleteToken: token });
 }
 
+/** GET /api/vs/:handle: the public duel card, counts only. Each call counts as one duel against the handle, once per IP per day. */
+async function vsRoute(req: Request, env: Env, handle: string): Promise<Response> {
+  const ip = await ipKey(req, env);
+  if (!(await allow(env, "vs10m:" + ip, 600, 60))) return json(429, { error: "rate_limited", message: "too many tries. wait a few minutes." });
+  const e = await getEntry(env, handle);
+  if (!e || (e.payload.demo && env.ALLOW_DEMO !== "1")) return json(404, { error: "not_found", message: "no card with that handle." });
+  if (req.method === "GET") await recordVsHit(env, handle, ip);
+  return json(200, duelCard(e));
+}
+
+/** GET /api/since/:handle?t=<ms>: how many people dueled this handle since t. Owner only (delete token). */
+async function sinceRoute(req: Request, env: Env, handle: string, url: URL): Promise<Response> {
+  const ip = await ipKey(req, env);
+  if (!(await allow(env, "since10m:" + ip, 600, 20))) return json(429, { error: "rate_limited", message: "too many tries. wait a few minutes." });
+  const auth = req.headers.get("authorization") ?? "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const owner = token ? await handleOwner(env, handle) : null;
+  if (!owner || !same(await sha256(token), owner.token_hash)) return json(403, { error: "forbidden", message: "that token does not match." });
+  const t = Number(url.searchParams.get("t"));
+  const since = Number.isFinite(t) && t > 0 ? Math.min(t, Date.now()) : 0;
+  return json(200, { handle, since, dueled: await dueledSince(env, handle, since, ip) });
+}
+
 async function unpublish(req: Request, env: Env, handle: string): Promise<Response> {
   const ip = await ipKey(req, env);
   if (!(await allow(env, "pub10m:" + ip, 600, 8))) return json(429, { error: "rate_limited", message: "too many tries. wait a few minutes." });
@@ -243,6 +268,10 @@ export default {
         if (path === "/llms.txt") return textResponse(llmsTxt(await agentPages(req, env, ctx)), head, undefined, "public, max-age=600");
         if (path === "/llms-full.txt") return textResponse(llmsFullTxt(await agentPages(req, env, ctx)), head, undefined, "public, max-age=600");
         if (path === "/api/leaderboard.json") return leaderboardRoute(req, env, ctx);
+        const vs = path.match(/^\/api\/vs\/([a-z0-9_-]{2,24})$/);
+        if (vs) return vsRoute(req, env, vs[1]);
+        const since = path.match(/^\/api\/since\/([a-z0-9_-]{2,24})$/);
+        if (since) return sinceRoute(req, env, since[1], url);
         if (path === "/index.md" || (path === "/" && wantsMarkdown(req))) {
           const year = await boardYear(env);
           const { rows } = await board(env, DEFAULT_BOARD, year);
@@ -267,6 +296,12 @@ export default {
           const origin = env.HEEDEO_SCRIPT_ORIGIN || "https://heedeo.dev";
           const script = heedeoOn(env) ? `${origin}/i.js?key=${encodeURIComponent(env.HEEDEO_PUBLIC_KEY!)}` : null;
           return html(submitPage({ nonce: n, heedeoScript: script }), n, 200, { "referrer-policy": "no-referrer" }, script ? origin : "");
+        }
+        const uvs = path.match(/^\/u\/([a-z0-9_-]{2,24})\/vs\/?$/);
+        if (uvs) {
+          const e = await getEntry(env, uvs[1]);
+          if (!e || (e.payload.demo && env.ALLOW_DEMO !== "1")) return html(notFoundPage(n), n, 404);
+          return html(vsPage({ card: duelCard(e), archetype: e.payload.archetype.name, nonce: n }), n, 200, { "cache-control": "public, max-age=60" });
         }
         const u = path.match(/^\/u\/([a-z0-9_-]{2,24})\/?$/);
         if (u) {
