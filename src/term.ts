@@ -1,4 +1,4 @@
-// Terminal UI for devwrapped: colors, key input, the github prompt, the live
+// Terminal UI for devwrap: colors, key input, the github prompt, the live
 // step list and small animations. Nothing here runs on import, so tests can
 // load the pure helpers.
 import { isValidGitHubUser } from "./github.js";
@@ -241,13 +241,21 @@ export function pasteText(text: string): string {
 export interface PromptState {
   value: string;
   cursor: number;
-  /** The value is the untouched suggestion from the git remote. */
+  /** The value is the untouched suggestion. */
   suggested: boolean;
+  /** Where the suggestion came from: "github.user", "user.name" or "fork". */
+  source?: string | null;
   /** Set when Enter was pressed on a value that is not valid yet. */
   error: string | null;
 }
 
 const PLACEHOLDER = "github username";
+/** The status line under a suggestion. Each fits in 60 columns. */
+const SOURCE_TEXT: Record<string, string> = {
+  "github.user": "suggested from git config github.user",
+  "user.name": "suggested from your git name and repo remotes",
+  fork: "suggested from the forks you push to",
+};
 const PREFIX = "github.com/";
 export const MAX_INPUT = 60;
 
@@ -278,7 +286,7 @@ export function renderPrompt(st: PromptState, p: Paint, width: number, on: boole
   const status = bad
     ? p.red(`× ${msg}`)
     : st.suggested
-      ? p.dim("suggested from this folder's git remote")
+      ? p.dim(SOURCE_TEXT[st.source ?? ""] ?? "suggested from your git config")
       : ty.state === "partial"
         ? p.dim(msg ?? "")
         : "";
@@ -553,9 +561,10 @@ export class Term {
 export type PromptResult = { user: string | null; how: "typed" | "suggested" | "skipped" };
 
 /** The styled github input box. Needs an interactive Term. */
-export function promptGitHub(term: Term, suggestion: string | null): Promise<PromptResult> {
+export function promptGitHub(term: Term, suggestion: { user: string; source: string } | null): Promise<PromptResult> {
   const p = term.paint;
-  const st: PromptState = { value: suggestion ?? "", cursor: (suggestion ?? "").length, suggested: !!suggestion, error: null };
+  const value = suggestion?.user ?? "";
+  const st: PromptState = { value, cursor: value.length, suggested: !!suggestion, source: suggestion?.source ?? null, error: null };
   const width = Math.max(28, Math.min(50, (term.out.columns || 80) - 8));
   let on = true;
   let drawn = 0;

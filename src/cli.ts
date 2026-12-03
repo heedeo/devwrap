@@ -1,4 +1,4 @@
-// devwrapped: your year with AI coding agents. Made by Heedeo.
+// devwrap: your year with AI coding agents. Made by Heedeo.
 // Reads local history, writes one self-contained HTML recap, and opens it.
 // The local scan sends nothing anywhere. The only network call is the opt-in
 // GitHub year: public data from api.github.com, and only when the user gives
@@ -21,7 +21,7 @@ import type { GitHubStats, Stats } from "./types.js";
 
 const VERSION = __VERSION__;
 
-const HELP = `devwrapped ${VERSION}
+const HELP = `devwrap ${VERSION}
 
 your year with ai coding agents. claude code, codex, cursor, opencode,
 gemini cli, copilot, cline, roo code, kilo code, aider and your git history.
@@ -51,7 +51,9 @@ privacy
   github is opt-in: only when you give a username does it call
   api.github.com, for public data. it reads $GITHUB_TOKEN or $GH_TOKEN
   if set, and never prints or stores the token. the username suggestion
-  comes from \`git remote get-url origin\` in this folder.
+  is local only: git config github.user, or a github.com remote owner of
+  the repos your agents worked in that matches your git user.name or a
+  fork you push to. otherwise there is no suggestion.
   the html recap holds a few of your own prompt snippets, so it is
   written with owner-only permissions. share cards never include them.
 
@@ -101,7 +103,7 @@ function sweepTitle(title: string, x: number): string {
 
 async function intro(year: number, status: string) {
   const t = term;
-  const title = `devwrapped ${year}`;
+  const title = `devwrap ${year}`;
   const sweep = t.motion && P.level >= 2;
   const side = (tt: string) => [
     "",
@@ -252,7 +254,7 @@ async function slotScore(score: Stats["score"]) {
   const render = (digits: string, landed: boolean) =>
     bigDigits(digits).map((row, i) => "  " + (landed ? bold(P.grad(row)) : bold(row)) + (i === 2 ? "  " + dim("/ 100") : ""));
   out();
-  out("  " + dim("devwrapped score"));
+  out("  " + dim("devwrap score"));
   // Each reel spins 37 steps and stops in turn, left to right, easing out.
   const reels = (t: number) =>
     [...final]
@@ -323,7 +325,7 @@ async function reveal(s: Stats, outPath: string, willOpen: boolean) {
 // ---------- html ----------
 function defaultOut(year: number): string {
   const dl = join(homedir(), "Downloads");
-  return join(existsSync(dl) ? dl : homedir(), `devwrapped-${year}.html`);
+  return join(existsSync(dl) ? dl : homedir(), `devwrap-${year}.html`);
 }
 
 function openFile(file: string) {
@@ -479,7 +481,7 @@ for (const [sig, code] of [["SIGINT", 130], ["SIGTERM", 143]] as const) {
 
 main().catch((err) => {
   term?.restore();
-  process.stderr.write(`\ndevwrapped failed: ${err?.message ?? err}\n`);
+  process.stderr.write(`\ndevwrap failed: ${err?.message ?? err}\n`);
   process.stderr.write("please open an issue: https://github.com/heedeo/devwrap/issues\n");
   process.exit(1);
 });

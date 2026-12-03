@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { loadSrc, root, tempHome } from "./helpers.mjs";
 
 const term = await loadSrc("src/term.ts");
-const { ownerFromRemote } = await loadSrc("src/remote.ts");
+const { ownerFromRemote, pickSuggestion, looksLikeOrg, nameKey, quickRepoDirs, suggestGitHubUser } = await loadSrc("src/remote.ts");
 const { renderHtml, shareUrlFor } = await loadSrc("src/html.ts");
 const { demoStats } = await loadSrc("src/demo.ts");
 const { typingState, applyKey, parseKeys, pasteText, renderPrompt, bigDigits, colorLevel, makePaint, strip, visibleLength, clip } = term;
@@ -108,8 +108,10 @@ test("prompt box: placeholder, red state as text, equal widths", () => {
   const bad = renderPrompt({ value: "oc!to", cursor: 5, suggested: false, error: null }, p, 40, true);
   assert.match(bad[5], /× letters, numbers and hyphens only/, "with no color, the error is text");
   assert.equal(new Set(widths(bad)).size, 1);
-  const sug = renderPrompt({ value: "octo", cursor: 4, suggested: true, error: null }, p, 40, false);
-  assert.match(sug[5], /suggested from this folder's git remote/);
+  const sug = renderPrompt({ value: "octo", cursor: 4, suggested: true, source: "user.name", error: null }, p, 40, false);
+  assert.match(sug[5], /suggested from your git name and repo remotes/);
+  const gu = renderPrompt({ value: "octo", cursor: 4, suggested: true, source: "github.user", error: null }, p, 40, false);
+  assert.match(gu[5], /suggested from git config github\.user/);
   const longv = "a".repeat(55);
   assert.equal(new Set(widths(renderPrompt({ value: longv, cursor: 55, suggested: false, error: null }, p, 40, true))).size, 1);
   // With color, an invalid name turns the border red (coral).
@@ -149,6 +151,107 @@ test("owner from remote: https and ssh forms", () => {
   ]) {
     assert.equal(ownerFromRemote(url), null, url);
   }
+});
+
+// ---------- suggestion ----------
+
+const repo = (origin, ...others) => ({ origin, others });
+
+test("suggestion: git config github.user wins", () => {
+  assert.deepEqual(pickSuggestion({ githubUser: "octocat", userName: "Someone Else", repos: [repo("heedeo")] }), {
+    user: "octocat",
+    source: "github.user",
+  });
+  assert.equal(pickSuggestion({ githubUser: "bad--name", userName: null, repos: [] }), null, "an invalid value is ignored");
+});
+
+test("suggestion: an organization owner alone gives no suggestion", () => {
+  const repos = [repo("heedeo"), repo("heedeo"), repo("heedeo")];
+  assert.equal(pickSuggestion({ githubUser: null, userName: "Arjan Chaudhary", repos }), null);
+  assert.equal(pickSuggestion({ githubUser: null, userName: null, repos }), null);
+});
+
+test("suggestion: an owner that matches git user.name, spaces removed, any case", () => {
+  const repos = [repo("heedeo"), repo("OctoCat"), repo("heedeo"), repo("acme", "octocat")];
+  assert.deepEqual(pickSuggestion({ githubUser: null, userName: "Octo Cat", repos }), { user: "OctoCat", source: "user.name" });
+  // A handle with a few extra chars still matches a long enough name.
+  assert.deepEqual(pickSuggestion({ githubUser: null, userName: "arjanchaudhary", repos: [repo("heedeo"), repo("arjanchaudharyy")] }), {
+    user: "arjanchaudharyy",
+    source: "user.name",
+  });
+  assert.equal(pickSuggestion({ githubUser: null, userName: "bob", repos: [repo("bobby")] }), null, "short names match exactly only");
+});
+
+test("suggestion: the owner of a fork you push to", () => {
+  const repos = [repo("octocat", "facebook"), repo("heedeo"), repo("octocat", "vercel")];
+  assert.deepEqual(pickSuggestion({ githubUser: null, userName: null, repos }), { user: "octocat", source: "fork" });
+  // An owner that is the source of another fork is an upstream, not you.
+  assert.deepEqual(pickSuggestion({ githubUser: null, userName: null, repos: [repo("acme", "bigco"), repo("me", "acme")] }), {
+    user: "me",
+    source: "fork",
+  });
+  assert.equal(pickSuggestion({ githubUser: null, userName: null, repos: [repo("acme-labs", "x")] }), null, "org-like names are left out");
+});
+
+test("suggestion helpers: org-like names and name keys", () => {
+  for (const o of ["acme-labs", "heedeo-hq", "foo-inc", "bar_org", "openai-dev", "zed-industries-oss"]) assert.ok(looksLikeOrg(o), o);
+  for (const o of ["octocat", "arjanchaudharyy", "torvalds", "labsy", "dev"]) assert.ok(!looksLikeOrg(o), o);
+  assert.equal(nameKey("Octo Cat"), "octocat");
+  assert.equal(nameKey("octo-cat.dev_x"), "octocatdevx");
+});
+
+function gitIn(dir, ...args) {
+  const r = spawnSync("git", args, { cwd: dir, encoding: "utf8", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", HOME: dir } });
+  assert.equal(r.status, 0, r.stderr);
+}
+
+/** A temp home with Claude history pointing at repos with the given remotes. */
+function homeWith(gitconfig, remotes) {
+  const home = tempHome();
+  fs.writeFileSync(path.join(home, ".gitconfig"), gitconfig);
+  const lines = [];
+  remotes.forEach((url, i) => {
+    const dir = path.join(home, "code", `r${i}`);
+    fs.mkdirSync(dir, { recursive: true });
+    gitIn(dir, "init", "-q");
+    gitIn(dir, "remote", "add", "origin", url);
+    lines.push(JSON.stringify({ display: "hi", timestamp: 1767225600000 + i, project: dir }));
+  });
+  fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
+  fs.writeFileSync(path.join(home, ".claude/history.jsonl"), lines.join("\n") + "\n");
+  const cwd = path.join(home, "elsewhere");
+  fs.mkdirSync(cwd);
+  return { home, cwd };
+}
+
+test("quick repo dirs: claude history projects and codex session cwds", () => {
+  const { home } = homeWith("", ["https://github.com/a/x.git"]);
+  const extra = path.join(home, "code", "codex-proj");
+  fs.mkdirSync(extra, { recursive: true });
+  const sess = path.join(home, ".codex/sessions/2026/01/02");
+  fs.mkdirSync(sess, { recursive: true });
+  fs.writeFileSync(
+    path.join(sess, "rollout-2026-01-02T10-00-00-abc.jsonl"),
+    JSON.stringify({ type: "session_meta", payload: { id: "s1", cwd: extra } }) + "\n",
+  );
+  const dirs = quickRepoDirs(home, true);
+  assert.ok(dirs.includes(path.join(home, "code", "r0")));
+  assert.ok(dirs.includes(extra));
+});
+
+test("suggestGitHubUser: user.name match, github.user, and no guess for an org", async () => {
+  const a = homeWith("[user]\n\tname = Octo Cat\n", [
+    "https://github.com/heedeo/one.git",
+    "git@github.com:OctoCat/dotfiles.git",
+    "https://github.com/heedeo/two.git",
+  ]);
+  assert.deepEqual(await suggestGitHubUser({ home: a.home, cwd: a.cwd }), { user: "OctoCat", source: "user.name" });
+
+  const b = homeWith("[github]\n\tuser = hubber\n", ["https://github.com/heedeo/one.git"]);
+  assert.deepEqual(await suggestGitHubUser({ home: b.home, cwd: b.cwd }), { user: "hubber", source: "github.user" });
+
+  const c = homeWith("[user]\n\tname = Arjan\n", ["https://github.com/heedeo/one.git", "https://github.com/heedeo/two.git"]);
+  assert.equal(await suggestGitHubUser({ home: c.home, cwd: c.cwd }), null);
 });
 
 // ---------- digits and color ----------
@@ -226,7 +329,7 @@ test("without a tty: no prompt, no escape codes, no wait on stdin", { skip: !fs.
   assert.ok(!r.stdout.includes("add your github year"));
   assert.ok(!r.stderr.includes("fetching"));
   assert.match(r.stderr, /github\s+demo data/);
-  assert.match(r.stdout, /devwrapped score/);
+  assert.match(r.stdout, /devwrap score/);
   assert.match(r.stdout, /tier {2}cracked/);
   assert.match(r.stdout, /wrote your wrapped/);
   assert.ok(fs.existsSync(out));

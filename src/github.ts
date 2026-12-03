@@ -40,7 +40,7 @@ export interface FetchGitHubOptions {
 }
 
 const API = "https://api.github.com";
-const USER_AGENT = "devwrapped (+https://github.com/heedeo/devwrap)";
+const USER_AGENT = "devwrap (+https://github.com/heedeo/devwrap)";
 const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const TOP_REPOS = 5;
 const TOP_LANGUAGES = 8;
@@ -433,7 +433,7 @@ function countNew(
 async function viaRest(ctx: Ctx, w: Win, notes: string[]): Promise<GitHubStats> {
   const u = await request(ctx, `/users/${encodeURIComponent(ctx.login)}`, "the user profile");
   if (u?.type === "Organization") {
-    throw new GitHubError("not_found", `"${ctx.login}" is an organization. devwrapped needs a user account.`, 404);
+    throw new GitHubError("not_found", `"${ctx.login}" is an organization. devwrap needs a user account.`, 404);
   }
   const range = `${w.from}..${w.to}`;
   const search = (kind: string, q: string, perPage: number) =>

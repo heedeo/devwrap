@@ -63,7 +63,7 @@ test("graphql path: counts, calendar, streak, repos and languages", async () => 
   assert.equal(call.url, "https://api.github.com/graphql");
   assert.equal(call.init.method, "POST");
   assert.equal(call.init.headers.authorization, `bearer ${TOKEN}`);
-  assert.ok(call.init.headers["user-agent"].startsWith("devwrapped"));
+  assert.ok(call.init.headers["user-agent"].startsWith("devwrap "));
   assert.ok(call.init.signal, "each request has a timeout signal");
   const body = JSON.parse(call.init.body);
   assert.deepEqual(body.variables, { login: "octo", from: "2026-01-01T00:00:00Z", to: NOW.toISOString() });

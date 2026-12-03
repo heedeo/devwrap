@@ -1,6 +1,6 @@
-# devwrapped
+# devwrap
 
-your year with ai coding agents. made by [heedeo](https://devwrap.heedeo.com/?utm_source=devwrapped&utm_medium=readme).
+your year with ai coding agents. made by [heedeo](https://devwrap.heedeo.com/?utm_source=devwrap&utm_medium=readme).
 
 ```sh
 npx devwrap
@@ -21,7 +21,7 @@ it reads your claude code, codex, cursor, opencode, gemini cli, copilot, cline, 
 this is a security company's tool, so the rules are strict.
 
 - **no network by default.** the local scan makes no network requests. the only exception is the opt-in github year below. the recap page loads nothing from the internet. fonts are inlined.
-- **local only.** it reads files on your disk and writes one html file, `~/Downloads/devwrapped-<year>.html`, with owner-only permissions.
+- **local only.** it reads files on your disk and writes one html file, `~/Downloads/devwrap-<year>.html`, with owner-only permissions.
 - **your words stay on your screen.** the page shows a few of your own prompt snippets (your first prompt of the year, your most repeated phrases). share cards never include them. repo names are hidden on share cards unless you turn them on.
 - **zero runtime dependencies.** the published package is one bundled file. read it: `dist/cli.mjs`.
 - **no install scripts.**
@@ -33,7 +33,7 @@ add your public github year to the recap: contributions, pull requests, reviews,
 run `npx devwrap`. before the scan, it asks once for your github username. type it, or press esc to skip.
 
 - it calls `api.github.com` only when you give a username. press esc, or enter on an empty box, to skip.
-- it can suggest a name: the owner of the `github.com` origin remote of the folder you run it in (`git remote get-url origin`). it prints only the owner name, never the remote url. it reads no gh config and no credential file.
+- it can suggest a name, from local facts only, with no network. first `git config github.user`. then a `github.com` remote owner of the repos your agents worked in that matches your `git config user.name` (spaces removed, any case). then the owner of a fork you push to. names that look like an organization are left out. if nothing fits, there is no suggestion. it prints only the owner name, never a remote url. it reads no gh config and no credential file.
 - the prompt shows only in an interactive terminal. with no tty, or with `CI` set, it skips the prompt and prints plain lines.
 - it prints `fetching public github data for <user> from api.github.com` before the first request. the fetch runs next to the local scan.
 - it sends github only your username, plus your token if one is set. nothing from your local scan leaves your machine.
@@ -119,6 +119,6 @@ new agent parsers are welcome. add a provider, a synthetic fixture and a test. n
 
 ## made by heedeo
 
-[heedeo](https://heedeo.com/?utm_source=devwrapped&utm_medium=readme) tells humans, good agents and bots apart at sign-up. free for 1,000 checks a month.
+[heedeo](https://heedeo.com/?utm_source=devwrap&utm_medium=readme) tells humans, good agents and bots apart at sign-up. free for 1,000 checks a month.
 
 mit license.
