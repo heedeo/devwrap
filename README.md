@@ -1,0 +1,96 @@
+# heedeo-codewrapped
+
+your year with ai coding agents.
+
+```sh
+npx heedeo-codewrapped
+```
+
+it reads your claude code, codex, cursor, opencode and gemini cli history, plus the git history of the repos they touched. then it opens a story of your year in your browser. it runs on your machine. it sends 0 bytes.
+
+- how many prompts you sent, and how many hours you spent with agents
+- which agent won each month
+- how much of your new code the agents wrote (estimated, with the method shown)
+- your toolbelt, your top files, your time map, your longest streak
+- a receipt of your api-equivalent value, and what caching saved you
+- **are you the human or the bot?** a bot-likeness score, the way heedeo scores sign-ups
+- your archetype, and share cards for x, instagram and linkedin
+
+## privacy
+
+this is a security company's tool, so the rules are strict.
+
+- **no network.** the cli makes no network requests. the recap page loads nothing from the internet. fonts are inlined.
+- **local only.** it reads files on your disk and writes one html file, `~/Downloads/heedeo-recap-<year>.html`, with owner-only permissions.
+- **your words stay on your screen.** the page shows a few of your own prompt snippets (your first prompt of the year, your most repeated phrases). share cards never include them. repo names are hidden on share cards unless you turn them on.
+- **zero runtime dependencies.** the published package is one bundled file. read it: `dist/cli.mjs`.
+- **no install scripts.**
+
+## what it reads
+
+| agent | where | what you get |
+|---|---|---|
+| claude code | `~/.claude/history.jsonl`, `~/.claude/projects/**/*.jsonl` | prompts for the full year. tokens, tools and edits for the days that transcripts still exist |
+| codex | `~/.codex/history.jsonl`, `~/.codex/sessions/` | prompts, tokens, tools, edits |
+| cursor | `state.vscdb` in cursor's global storage | prompts, sessions, lines added. cursor keeps no token counts on disk |
+| opencode | `~/.local/share/opencode/opencode*.db` | prompts, tokens, cost |
+| gemini cli | `~/.gemini/tmp/*/chats/` | prompts, tokens, tools |
+| git | repos that your agents worked in | your commits, lines, agent co-authored commits |
+
+`$CLAUDE_CONFIG_DIR`, `$CODEX_HOME` and `$OPENCODE_DATA_DIR` are respected.
+
+## honest numbers
+
+- **claude code deletes transcripts after 30 days by default.** your prompts are kept for longer in `history.jsonl`, so prompt counts cover the year. tokens and cost cover only the days with transcripts. the recap shows the gap as "no data", never as zero. to get a full year next time, add this to `~/.claude/settings.json`:
+
+  ```json
+  { "cleanupPeriodDays": 0 }
+  ```
+
+- **tokens are deduplicated.** claude code writes the same response to a transcript more than once. we count each `message.id + requestId` once.
+- **cache is split out.** the headline token count is input + output. cache reads are shown on their own, because they are often 100x larger.
+- **money is "api-equivalent value", not what you paid.** it prices tokens with a pinned snapshot of [litellm's price table](https://github.com/BerriAI/litellm). if you are on a subscription, you paid less. models with no known price are counted as "unpriced", never guessed.
+- **"agent-written" is an estimate.** it divides the lines your agents wrote with edit tools by the lines added in your own git commits, over the same window. the recap shows the method next to the number.
+- **the bot score is for fun.** it looks at prompt length, one-word prompts, repeats, late-night prompts and very fast follow-ups.
+
+## options
+
+```
+--year <yyyy>   year to recap (default: this year, or last year in january)
+--out <file>    where to write the html recap
+--no-open       write the recap but do not open the browser
+--json          print the stats as json (contains your prompts, keep it private)
+--demo          synthetic demo data, reads nothing from disk
+```
+
+needs node 22.13 or later.
+
+## development
+
+```sh
+npm install
+npm test            # typecheck, build, run tests against synthetic fixtures
+npm run demo        # build and open the recap with demo data
+npm run dev:page    # write dev/preview.html from demo data
+npm run prices      # refresh src/prices.json from litellm
+```
+
+- `src/providers/` one parser per agent
+- `src/collect.ts` turns everything into one `Stats` object (`src/types.ts`)
+- `src/page/template.html` the story page, plain html, css and js
+- `scripts/build.mjs` bundles everything into `dist/cli.mjs`
+
+new agent parsers are welcome. add a provider, a synthetic fixture and a test. never commit real history.
+
+## credits
+
+- [ccusage](https://github.com/ryoppippi/ccusage) for the claude code dedupe rule and pricing approach
+- [codeburn](https://github.com/getagentseal/codeburn) for its notes on each agent's storage format
+- [litellm](https://github.com/BerriAI/litellm) for model prices
+- [geist](https://vercel.com/font) by vercel and basement.studio, under the sil open font license (`assets/GEIST-OFL.txt`)
+
+## made by heedeo
+
+[heedeo](https://heedeo.com/?utm_source=codewrapped&utm_medium=readme) tells humans, good agents and bots apart at sign-up. free for 1,000 checks a month.
+
+mit license.

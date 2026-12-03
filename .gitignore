@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dev/
+*.html
+!src/page/*.html
+.DS_Store
+*.log
+.cache/
+.gstack/
