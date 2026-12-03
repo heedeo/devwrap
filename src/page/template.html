@@ -372,7 +372,7 @@ var stage = document.getElementById("stage");
 if (!O(RAW)) {
   var em = document.createElement("div");
   em.className = "slide on";
-  em.innerHTML = '<div class="grow"></div><div class="h1">no stats in this file.</div><p class="p mt2">run npx devwrapped to make your recap.</p><div class="grow"></div>';
+  em.innerHTML = '<div class="grow"></div><div class="h1">no stats in this file.</div><p class="p mt2">run npx devwrap to make your recap.</p><div class="grow"></div>';
   stage.appendChild(em);
   return;
 }
@@ -1297,7 +1297,7 @@ slide({
     var body = E("div.fbody", E("div.k", "my " + S.year + " archetype"), E("div.name", a.name), a.line ? E("div.line", a.line) : null);
     var ks = archeStats(S); if (ks.length) { var g = cellsEl(ks); add(body, g); }
     var fm = E("span.fm"); fm.appendChild(markSVG());
-    add(body, E("div.ffoot", fm, E("span", E("b", { style: "font-weight:620;color:#06081a" }, "npx devwrapped"), " \u00b7 " + SITE)));
+    add(body, E("div.ffoot", fm, E("span", E("b", { style: "font-weight:620;color:#06081a" }, "npx devwrap"), " \u00b7 " + SITE)));
     var back = E("div.face.back", markSVG("bigmark"), E("div.p.mt3", { style: "font-weight:600" }, "who were you this year?"));
     var front = E("div.face.front", art, body);
     add(el, rv(E("div.k", "your archetype"), 80));
@@ -1342,7 +1342,7 @@ slide({
     var sh = E("button.btn", icon("share"), "share"); sh.addEventListener("click", function (e) { e.stopPropagation(); ctl.share(); });
     var xb = E("button.btn.solid", icon("x"), "post on x"); xb.addEventListener("click", function (e) { e.stopPropagation(); ctl.postX(); });
     add(el, rv(E("div.btns.mt2", xb, sh, rp), 1300));
-    var ft = E("div.foot.mt2"); ft.appendChild(markSVG()); add(ft, [E("b", { style: "font-weight:620;color:var(--fg)" }, "npx devwrapped"), " \u00b7 " + SITE]);
+    var ft = E("div.foot.mt2"); ft.appendChild(markSVG()); add(ft, [E("b", { style: "font-weight:620;color:var(--fg)" }, "npx devwrap"), " \u00b7 " + SITE]);
     add(el, rv(ft, 1450));
   },
   card: function (c, s, k) {
@@ -1623,9 +1623,9 @@ function frameCard(ctx, W, H, th, dark, sq) {
   footLine(ctx, m, fy + 76, 38, th.fg, th.mute, "left", W - 2 * m);
   return { x: m, y: sq ? 150 : 200, w: W - 2 * m, h: fy - (sq ? 150 : 200) - (sq ? 30 : 46) };
 }
-/* card footer: "npx devwrapped · wrapped.heedeo.com" */
+/* card footer: "npx devwrap · wrapped.heedeo.com" */
 function footLine(ctx, x, y, size, fg, mute, align, maxW) {
-  var a = "npx devwrapped", b = "  \u00b7  " + SITE;
+  var a = "npx devwrap", b = "  \u00b7  " + SITE;
   font(ctx, size, 620); var wa = ctx.measureText(a).width; font(ctx, size, 540); var wb = ctx.measureText(b).width;
   if (wa + wb > maxW) size *= maxW / (wa + wb);
   font(ctx, size, 620); wa = ctx.measureText(a).width; font(ctx, size, 540); wb = ctx.measureText(b).width;
@@ -1849,8 +1849,8 @@ function loadFonts() {
 }
 function namesOn(r) { return !!(namesIn.checked && r.def.names); }
 function shareLine(r, names) { var safe = makeSafe(names); try { return r.def.text(safe); } catch (e) { return "my " + S.year + " with ai coding agents."; } }
-function shareText() { var r = slides[cur]; return shareLine(r, namesOn(r)) + "\n\n" + SITE + "\nnpx devwrapped"; }
-function xText(r, names) { return shareLine(r, names) + " " + SITE + " npx devwrapped"; }
+function shareText() { var r = slides[cur]; return shareLine(r, namesOn(r)) + "\n\n" + SITE + "\nnpx devwrap"; }
+function xText(r, names) { return shareLine(r, names) + " " + SITE + " npx devwrap"; }
 function fileName(r, size) { return "heedeo-wrapped-" + S.year + "-" + r.def.key + "-" + size + ".png"; }
 function render() { var r = slides[cur]; return loadFonts().then(function () { drawCard(cv, r, shareSize, namesOn(r)); }); }
 function saveBlob(blob, name) {
