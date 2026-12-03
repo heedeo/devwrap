@@ -119,3 +119,10 @@ test("bot bands match bot.ts and agent ids match types.ts", () => {
   const ids = [...union.matchAll(/"([a-z]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids.sort(), [...share.AGENT_IDS].sort());
 });
+
+test("site archetype pages match archetype.ts (id, name, line)", () => {
+  const triples = (text) => [...text.matchAll(/id: "([a-z-]+)",\s*name: "([^"]+)",\s*line: "([^"]+)"/g)].map((m) => m.slice(1, 4).join("|")).sort();
+  const core = triples(src("src/archetype.ts"));
+  assert.equal(core.length, 10);
+  assert.deepEqual(triples(src("site/src/hubs.ts")), core);
+});

@@ -28,6 +28,12 @@ const CSS = `
 .gh > div + div{border-left:1px solid var(--line)}
 .gh .t{font-size:17px;font-weight:600;letter-spacing:-.02em}
 .faq{margin-top:96px}
+.every{margin-top:96px}
+.every .h2{margin-top:6px;max-width:760px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips a{display:inline-flex;align-items:center;gap:8px;border:1px solid #c9cad6;background:var(--paper);padding:9px 14px;font-size:15px;font-weight:540;text-decoration:none}
+.chips a:hover{border-color:var(--ink)}
+.chips a small{color:var(--mute);font-weight:500}
 .faq .h2{margin-top:6px}
 .faq .qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:28px;border-top:1px solid var(--line);border-left:1px solid var(--line);background:var(--paper)}
 .faq .qa > div{padding:24px 28px 26px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -89,6 +95,7 @@ th.sc{text-align:right}
   .gh > div + div{border-left:0;border-top:0;padding-top:0}
   .how{margin-top:64px}
   .faq{margin-top:64px}
+  .every{margin-top:64px}
   .faq .qa{grid-template-columns:minmax(0,1fr)}
   .faq .qa > div{padding:20px}
   .how ol{grid-template-columns:minmax(0,1fr)}
@@ -126,7 +133,7 @@ function metric(which: Board, r: Row): [string, string] {
   return [String(r.score), "score"];
 }
 
-export function homePage(o: { rows: Row[]; which: Board; year: number; nonce: string; topArt: string }): string {
+export function homePage(o: { rows: Row[]; which: Board; year: number; nonce: string; topArt: string; chips: string }): string {
   const rows = o.rows
     .map((r, i) => {
       const [v, l] = metric(o.which, r);
@@ -170,6 +177,11 @@ export function homePage(o: { rows: Row[]; which: Board; year: number; nonce: st
   <div class="k">how it works</div>
   <h2 class="h2">one command. three steps.</h2>
   <ol>${STEPS.map(([icon, title, line], i) => `<li><div class="ic">${icon}<span class="n px">0${i + 1}</span></div><h3>${title}</h3><p>${line}</p></li>`).join("")}</ol>
+</section>
+<section class="every" id="agents">
+  <div class="k">wrapped for every agent</div>
+  <h2 class="h2">claude code wrapped, cursor wrapped, codex wrapped and more.</h2>
+  ${o.chips}
 </section>
 <section class="board" id="board">
   <div class="bh">

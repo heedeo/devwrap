@@ -3,6 +3,8 @@ import { artSvg } from "../art";
 import { AGENT_NAMES, cardStats, verdictOf } from "../card";
 import type { Entry } from "../db";
 import { profileSentence } from "../agent";
+import { archetypeInfo, hubForAgent } from "../hubs";
+import { MIN_CARDS, median, modelGroups, modelSlug, type Snapshot } from "../snapshot";
 import { MARK, ORIGIN, SITE, esc, fmt, page } from "../html";
 
 const CSS = `
@@ -55,6 +57,18 @@ const CSS = `
 .facts .px{font-size:28px;line-height:1}
 .facts .sm{font-size:13px;color:var(--mute);margin-top:4px}
 .side .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+.sub{font-size:15px;font-weight:600;letter-spacing:-.01em;margin-top:28px}
+.cmp{list-style:none;margin-top:10px;border-top:1px solid var(--line)}
+.cmp li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.cmp li span:last-child{color:var(--mute);text-align:right}
+.cmp b{color:var(--ink);font-weight:620}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.xp{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.xp a{border:1px solid #c9cad6;background:var(--paper);padding:7px 12px;font-size:14px;font-weight:540;text-decoration:none}
+.xp a:hover{border-color:var(--ink)}
+.shot{margin-top:28px}
+.shot img{display:block;width:100%;height:auto;border:1px solid var(--line)}
+.shot figcaption{font-size:13px;color:var(--mute);margin-top:8px}
 .make{margin-top:28px;border:1px solid var(--line);background:var(--paper);padding:18px 20px;font-size:15px}
 .make b{font-weight:620}
 @media (max-width:960px){
@@ -70,7 +84,46 @@ const CSS = `
 }
 `;
 
-export function profilePage(o: { e: Entry; rank: { rank: number; of: number }; nonce: string }): string {
+/** "compare with the board" lines. Only with enough cards for a median to mean something. */
+function compare(p: Entry["payload"], snap: Snapshot | undefined): string {
+  if (!snap || snap.year !== p.year || snap.cards.length < MIN_CARDS) return "";
+  const rows: [string, number, number | null, string][] = [
+    ["prompts", p.totals.prompts, median(snap.cards.map((c) => c.prompts)), ""],
+    ["hours with agents", p.totals.hours, median(snap.cards.map((c) => c.hours)), ""],
+    ["longest streak", p.streak?.days ?? 0, median(snap.cards.map((c) => c.streak)), " days"],
+    ["score", p.score.total, median(snap.cards.map((c) => c.score)), ""],
+  ];
+  const lines = rows
+    .filter(([, , m]) => m != null && m > 0)
+    .map(([l, v, m, u]) => {
+      const x = v / (m as number);
+      const rel = x >= 1.5 ? `${x.toFixed(1)}x the median` : x <= 0.67 ? "below the median" : "near the median";
+      return `<li><span>${esc(l)}</span><span><b>${fmt(v)}${u}</b> vs ${fmt(m as number)}${u} · ${rel}</span></li>`;
+    });
+  return lines.length ? `<h2 class="sub">compared with the ${p.year} board</h2><ul class="cmp">${lines.join("")}</ul><p class="note">board medians from ${fmt(snap.cards.length)} published cards.</p>` : "";
+}
+
+function explore(p: Entry["payload"], snap: Snapshot | undefined): string {
+  const links: string[] = [];
+  const arch = archetypeInfo(p.archetype.id);
+  if (arch) links.push(`<a href="/archetypes/${arch.id}">${esc(arch.name.toLowerCase())}</a>`);
+  const seen = new Set<string>();
+  for (const a of p.agents) {
+    const h = a.prompts > 0 ? hubForAgent(a.id) : null;
+    if (h && !seen.has(h.slug)) {
+      seen.add(h.slug);
+      links.push(`<a href="/${h.slug}">${esc(h.name)} wrapped</a>`);
+    }
+  }
+  const groups = snap ? modelGroups(snap) : [];
+  for (const m of p.topModels) {
+    const g = groups.find((x) => x.slug === modelSlug(m));
+    if (g) links.push(`<a href="/models/${g.slug}">${esc(g.name)} users</a>`);
+  }
+  return links.length ? `<h2 class="sub">explore</h2><div class="xp">${links.join("")}</div>` : "";
+}
+
+export function profilePage(o: { e: Entry; rank: { rank: number; of: number }; nonce: string; snap?: Snapshot }): string {
   const { e } = o;
   const p = e.payload;
   const handle = esc(e.handle);
@@ -120,8 +173,11 @@ ${card}
   <div class="parts">${parts}</div>
   <div class="facts">${facts.map(([n, l]) => `<div><div class="px">${esc(n)}</div><div class="sm">${esc(l)}</div></div>`).join("")}</div>
   ${agents ? `<p class="rank" style="font-size:15px;margin-top:18px">with ${esc(agents)}${p.topModels.length ? `. top models: ${esc(p.topModels.join(", "))}` : ""}.</p>` : ""}
+  ${compare(p, o.snap)}
+  ${explore(p, o.snap)}
   <div class="acts"><a class="btn solid" href="${esc(xHref)}" target="_blank" rel="noopener">post on x</a><a class="btn" href="/#board">see the board</a></div>
   <div class="make">make yours: <b>npx devwrap</b>. it runs on your machine. 0 bytes sent unless you publish.</div>
+  <figure class="shot"><img src="/og/${encodeURIComponent(e.handle)}.png?v=${e.updated_at.toString(36)}" width="1200" height="630" loading="lazy" decoding="async" alt="${handle}'s devwrap ${p.year} card: ${esc(p.archetype.name.toLowerCase())}, score ${p.score.total}, ${esc(p.score.tier)}"><figcaption>the share card. <a href="/og/${encodeURIComponent(e.handle)}.png" download="${handle}-devwrap-${p.year}.png">download it</a>.</figcaption></figure>
 </section>
 </main>`;
 

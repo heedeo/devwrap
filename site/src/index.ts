@@ -17,7 +17,9 @@ import { loadStars } from "./stars";
 import { parseShareRequest } from "./validate";
 import { CORS, homeMd, leaderboardJson, llmsFullTxt, llmsTxt, markdownResponse, preflight, profileMd, textResponse, wantsMarkdown, type PageLink } from "./agent";
 import { robotsTxt, sitemapXml, type SitemapUrl } from "./seo";
-import { purgeSnapshot, snapshot } from "./snapshot";
+import { MIN_CARDS, modelGroups, purgeSnapshot, snapshot, type Snapshot } from "./snapshot";
+import { AGENT_HUBS, ARCHETYPE_INFO, archetypeInfo, hubBySlug } from "./hubs";
+import { agentHubPage, archetypeCards, archetypeIndexPage, archetypePage, findModel, hubCards, hubChips, modelPage } from "./pages/hub";
 
 const MAX_BODY = 16 * 1024;
 
@@ -159,20 +161,44 @@ async function leaderboardRoute(req: Request, env: Env, ctx: ExecutionContext): 
   return req.method === "HEAD" ? new Response(null, res) : res;
 }
 
-/** Pages listed for agents (llms.txt, index.md). Part of the same snapshot as the sitemap. */
+/** Indexable pSEO pages, from one snapshot, so pages, sitemap and llms.txt agree. */
+function indexable(snap: Snapshot): { path: string; title: string; note?: string; lastmod?: number }[] {
+  const newest = (cards: { updated_at: number }[]) => cards.reduce((m, c) => Math.max(m, c.updated_at), 0) || undefined;
+  const o: { path: string; title: string; note?: string; lastmod?: number }[] = [];
+  for (const h of AGENT_HUBS) {
+    const cards = hubCards(snap, h);
+    o.push({ path: `/${h.slug}`, title: `${h.name} wrapped ${snap.year}`, note: cards.length ? `${cards.length} published cards` : "how to get it", lastmod: newest(cards) });
+  }
+  if (snap.cards.length >= MIN_CARDS) o.push({ path: "/archetypes", title: "the 10 ai coding archetypes", lastmod: newest(snap.cards) });
+  for (const a of ARCHETYPE_INFO) {
+    const cards = archetypeCards(snap, a.id);
+    if (cards.length >= MIN_CARDS) o.push({ path: `/archetypes/${a.id}`, title: a.name.toLowerCase(), note: `${cards.length} cards`, lastmod: newest(cards) });
+  }
+  for (const g of modelGroups(snap)) {
+    if (g.cards.length >= MIN_CARDS) o.push({ path: `/models/${g.slug}`, title: `${g.name} users on devwrap`, note: `${g.cards.length} cards`, lastmod: newest(g.cards) });
+  }
+  return o;
+}
+
+/** Pages listed for agents (llms.txt, index.md). */
 async function agentPages(req: Request, env: Env, ctx: ExecutionContext): Promise<PageLink[]> {
   const snap = await snapshot(req, env, ctx);
   return [
-    { path: "/github/<user>", title: "github wrapped", note: "a public github year for any username. not on the board, not indexed." },
+    ...indexable(snap).map(({ path, title, note }) => ({ path, title, note })),
+    { path: "/github/<user>", title: "github wrapped for a username", note: "public github data. not on the board, not indexed." },
     ...snap.cards.slice(0, 25).map((c) => ({ path: `/u/${c.handle}`, title: `${c.handle}'s devwrap ${c.year}`, note: `${c.archetype_name.toLowerCase()}, score ${c.score}` })),
   ];
 }
 
-/** Indexable pages only, with lastmod. */
+/** Indexable pages only, with lastmod. Profiles of demo cards are never listed. */
 async function sitemapUrls(req: Request, env: Env, ctx: ExecutionContext): Promise<SitemapUrl[]> {
   const snap = await snapshot(req, env, ctx);
   const newest = snap.profiles[0]?.updated_at;
-  return [{ path: "/", lastmod: newest, priority: "1.0" }, ...snap.profiles.map((p) => ({ path: `/u/${p.handle}`, lastmod: p.updated_at, priority: "0.6" }))];
+  return [
+    { path: "/", lastmod: newest, priority: "1.0" },
+    ...indexable(snap).map(({ path, lastmod }) => ({ path, lastmod, priority: "0.8" })),
+    ...snap.profiles.map((p) => ({ path: `/u/${p.handle}`, lastmod: p.updated_at, priority: "0.6" })),
+  ];
 }
 
 export default {
@@ -211,7 +237,8 @@ export default {
           const which: Board = BOARDS.some((b) => b.id === q) ? q : "score";
           const year = await boardYear(env);
           const rows = await board(env, which, year);
-          return html(homePage({ rows, which, year, nonce: n, topArt: artSvg(rows[0]?.archetype_id ?? "night-shift") }), n, 200, { vary: "Accept" });
+          const snap = await snapshot(req, env, ctx);
+          return html(homePage({ rows, which, year, nonce: n, topArt: artSvg(rows[0]?.archetype_id ?? "night-shift"), chips: hubChips(snap) }), n, 200, { vary: "Accept" });
         }
         if (path === "/submit") {
           const origin = env.HEEDEO_SCRIPT_ORIGIN || "https://heedeo.dev";
@@ -228,7 +255,7 @@ export default {
             return markdownResponse(profileMd(e.handle, e.payload, await rankOf(env, e)), { canonical, head, cache: "public, max-age=60" });
           }
           if (!e) return html(notFoundPage(n), n, 404, { vary: "Accept" });
-          return html(profilePage({ e, rank: await rankOf(env, e), nonce: n }), n, 200, { "cache-control": "public, max-age=60", vary: "Accept" });
+          return html(profilePage({ e, rank: await rankOf(env, e), nonce: n, snap: await snapshot(req, env, ctx) }), n, 200, { "cache-control": "public, max-age=60", vary: "Accept" });
         }
         if (path === "/og/home.png") return cachedPng(req, ctx, 86400, homeCard);
         const og = path.match(/^\/og\/([a-z0-9_-]{2,24})\.png$/);
@@ -236,6 +263,24 @@ export default {
           const e = await getEntry(env, og[1]);
           if (!e) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
           return cachedPng(req, ctx, 3600, () => profileCard(e.handle, e.payload), `${e.year}.${e.updated_at}`);
+        }
+        // pSEO pages, cached 10 minutes like the snapshot behind them.
+        const HUB = { "cache-control": "public, max-age=600" };
+        const hub = hubBySlug(path.slice(1));
+        if (hub) return html(agentHubPage(hub, await snapshot(req, env, ctx), n), n, 200, HUB);
+        if (path === "/archetypes" || path === "/archetypes/") return html(archetypeIndexPage(await snapshot(req, env, ctx), n), n, 200, HUB);
+        const ar = path.match(/^\/archetypes\/([a-z-]{3,40})\/?$/);
+        if (ar) {
+          const a = archetypeInfo(ar[1]);
+          if (!a) return html(notFoundPage(n, "no archetype with that name."), n, 404);
+          return html(archetypePage(a, await snapshot(req, env, ctx), n), n, 200, HUB);
+        }
+        const md = path.match(/^\/models\/([a-z0-9-]{1,60})\/?$/);
+        if (md) {
+          const snap = await snapshot(req, env, ctx);
+          const g = findModel(snap, md[1]);
+          if (!g) return html(notFoundPage(n, "no cards with that model yet."), n, 404);
+          return html(modelPage(g, snap, n), n, 200, HUB);
         }
         if (path === "/github") {
           const user = (url.searchParams.get("u") ?? "").trim().replace(/^@/, "");

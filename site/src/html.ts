@@ -2,6 +2,8 @@
 // Pages are server-rendered strings. Scripts are inline, tiny and carry a
 // per-response nonce, so the CSP blocks every other script.
 
+import { AGENT_HUBS } from "./hubs";
+
 export const SITE = "devwrap.heedeo.com";
 export const ORIGIN = "https://devwrap.heedeo.com";
 export const HEEDEO_URL = "https://heedeo.com/?utm_source=devwrapped";
@@ -47,7 +49,7 @@ button{cursor:pointer;background:none;border:0}
 /* navbar */
 html{scroll-padding-top:84px}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
-.hd{position:sticky;top:0;z-index:50;background:rgba(251,251,248,.74);-webkit-backdrop-filter:saturate(1.5) blur(14px);backdrop-filter:saturate(1.5) blur(14px);
+header.hd{position:sticky;top:0;z-index:50;background:rgba(251,251,248,.74);-webkit-backdrop-filter:saturate(1.5) blur(14px);backdrop-filter:saturate(1.5) blur(14px);
   border-bottom:1px solid transparent;transition:transform .6s cubic-bezier(.22,.61,.36,1),border-color .3s ease,background-color .3s ease}
 .hd.sc{border-bottom-color:rgba(6,8,26,.09)}
 .hd.off{transform:translateY(-101%)}
@@ -167,6 +169,9 @@ label.lb{display:block;font-size:14px;font-weight:560;margin-bottom:8px}
 .foot p{max-width:440px;margin-top:14px;font-size:14px;color:var(--mute)}
 .foot .links{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:520;text-align:right}
 .foot .links a{text-decoration:none}
+.foot .hubs{display:grid;grid-template-columns:repeat(2,auto);gap:8px 28px;font-size:14px;font-weight:500;align-content:start}
+.foot .hubs a{text-decoration:none;color:var(--mute)}
+.foot .hubs a:hover{color:var(--ink)}
 .foot .links a:hover{text-decoration:underline;text-underline-offset:.2em}
 
 @media (max-width:1180px){
@@ -393,6 +398,7 @@ function footer(): string {
       <a class="brand" href="${HEEDEO_URL}">${MARK}<b>heedeo</b></a>
       <p>devwrap is open source and made by heedeo. heedeo finds bots, fake accounts and bad agents at sign-up.</p>
     </div>
+    <nav class="hubs" aria-label="wrapped for every agent">${AGENT_HUBS.map((h) => `<a href="/${h.slug}">${h.name} wrapped</a>`).join("")}<a href="/archetypes">archetypes</a></nav>
     <div class="links">
       <a href="${HEEDEO_URL}">heedeo.com</a>
       <a href="${REPO_URL}">github.com/heedeo/devwrap</a>
