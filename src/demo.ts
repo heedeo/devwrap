@@ -180,6 +180,17 @@ export function demoStats(year = new Date().getFullYear()): Stats {
         { label: "bursts under 10 s", value: "6%", points: 14 },
       ],
     },
+    score: {
+      total: 84, tier: "cracked",
+      parts: [
+        { id: "volume", label: "volume", points: 18, max: 20, detail: "9,922 prompts, 1,312 hours" },
+        { id: "consistency", label: "consistency", points: 16, max: 20, detail: "248 active days, 41-day streak" },
+        { id: "shipping", label: "shipping", points: 17, max: 20, detail: "2,104 commits, 14 projects" },
+        { id: "range", label: "range", points: 13, max: 15, detail: "4 agents, 5 models, 5 languages" },
+        { id: "leverage", label: "leverage", points: 14, max: 15, detail: "82% agent-written" },
+        { id: "human", label: "human", points: 6, max: 10, detail: "bot score 71" },
+      ],
+    },
     archetype: {
       id: "night-shift", name: "The Night Shift",
       line: "you ship when the city sleeps. your agents never got a day off.",

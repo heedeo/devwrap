@@ -209,6 +209,16 @@ export interface Stats {
     signals: BotSignal[];
   };
 
+  /**
+   * The devwrapped score, 1..100, computed locally. Safe for cards and the
+   * leaderboard. Parts sum to `total`.
+   */
+  score: {
+    total: number; // 1..100
+    tier: "legend" | "cracked" | "shipper" | "builder" | "warming up";
+    parts: { id: "volume" | "consistency" | "shipping" | "range" | "leverage" | "human"; label: string; points: number; max: number; detail: string }[];
+  };
+
   archetype: {
     id: string;
     name: string; // e.g. "The Night Shift"
