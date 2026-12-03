@@ -38,6 +38,7 @@ import {
   type Prompt,
   type ProviderResult,
 } from "./util.js";
+import { computeScore } from "./score.js";
 import { computeRage, computeWords } from "./words.js";
 
 export interface CollectOptions {
@@ -492,6 +493,22 @@ async function collectInner(opts: CollectOptions): Promise<Stats> {
 
   const userName = await safe(() => gitUserName(isolated ? home : undefined));
 
+  const score = computeScore({
+    prompts: n,
+    hours: activeHours(ts),
+    activeDays: activeDays.size,
+    streakDays: streak?.days ?? 0,
+    commits: gitSummary?.commits ?? 0,
+    knownProjects: shipped.kinds.reduce((a, k) => a + k.count, 0),
+    agents: agents.length,
+    models: modelNames.size,
+    languages: langs.size,
+    splitPct: split?.agentPct ?? null,
+    agentCommitPct: gitSummary && gitSummary.commits ? gitSummary.agentCommitPct : null,
+    tokensNoCache,
+    botScore: bot.score,
+  });
+
   return {
     version: 1,
     year,
@@ -535,6 +552,7 @@ async function collectInner(opts: CollectOptions): Promise<Stats> {
     rage,
     latestPrompt: latestPrompt(prompts),
     topModels,
+    score,
     git: gitSummary,
     split,
     authFiles: { count: auth.size, examples: [...auth].slice(0, 3).map(shortPath) },
