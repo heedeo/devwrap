@@ -126,6 +126,11 @@ a{color:inherit}
 .duelc{width:100%;background:var(--card);border:1.5px solid var(--fg);border-radius:calc(4 * var(--u));padding:calc(1 * var(--u)) calc(4 * var(--u));margin-top:calc(4.4 * var(--u))}
 .dh,.dr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:baseline;gap:calc(2 * var(--u));padding:calc(2 * var(--u)) 0;border-bottom:1px solid var(--line)}
 .dr:last-child{border-bottom:0}
+/* the label on its own line, so long values ("10 h 11 min") never run into it */
+.dr{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"l l" "a b";row-gap:calc(.8 * var(--u))}
+.dr .dl{grid-area:l}
+.dr .a{grid-area:a}
+.dr .b{grid-area:b}
 .dh{font-size:calc(3.6 * var(--u));font-weight:640;letter-spacing:-.02em}
 .dh span:first-child,.dr .a{text-align:left}
 .dh span:last-child,.dr .b{text-align:right;overflow-wrap:anywhere}
@@ -264,6 +269,13 @@ a{color:inherit}
 .acts button svg{width:14px;height:14px}
 .acts button.solid{background:var(--blue);border-color:var(--blue);color:#fff}
 .fine{font-size:12px;font-weight:500;color:#6a6e86;min-height:16px}
+/* instagram story: the help toast and the desktop fallback (a qr code to open the page on a phone) */
+.igt{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;background:#fff;color:var(--ink);border:1px solid var(--ink);padding:10px 14px;font-size:13.5px;font-weight:560;line-height:1.35;width:max-content;max-width:calc(100vw - 32px);text-align:center}
+.igt[hidden]{display:none}
+.igq{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.igq svg{width:min(240px,64vw);height:auto;display:block;background:#fff}
+.igq p{font-size:14px;font-weight:520;line-height:1.4;color:#40435a;max-width:340px}
+.igq b{color:var(--ink);font-weight:640;overflow-wrap:anywhere}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{transition-duration:0s !important;transition-delay:0s !important;animation:none !important}
@@ -299,6 +311,14 @@ a{color:inherit}
     <div class="fine" id="msg">your prompts never go on a card.</div>
   </div>
 </div>
+
+<div class="dlg" id="igd" hidden role="dialog" aria-modal="true" aria-label="share to instagram story">
+  <div class="panel">
+    <div class="dh"><span>share to instagram story</span><button id="igx" aria-label="close"></button></div>
+    <div class="igq" id="igq"></div>
+  </div>
+</div>
+<div class="igt" id="igt" hidden role="status"></div>
 
 <script id="stats" type="application/json">__STATS_JSON__</script>
 <script id="lb" type="text/plain">__SHARE_URL__</script>
@@ -564,6 +584,7 @@ var IC = {
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7h8v4"/></svg>',
   replay: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M4 4v6h6"/><path d="M4 10l3-3h9v10H8"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M5 4l14 16M19 4L5 20"/></svg>',
+  story: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="6" y="2.5" width="12" height="19"/><circle cx="12" cy="12" r="3.2"/><path d="M9 5.5h6"/></svg>',
   copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/></svg>',
   link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M10 14l4-4"/><path d="M9 7l2-2a4 4 0 0 1 6 6l-2 2"/><path d="M15 17l-2 2a4 4 0 0 1-6-6l2-2"/></svg>',
   soundOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="round"><path d="M3.5 9h4l5-4v14l-5-4h-4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>',
@@ -1386,7 +1407,7 @@ function pubX() {
 function pubButtons(ctl) {
   var xb = E("button.btn.dark", icon("x"), "post on x"); xb.addEventListener("click", function (e) { e.stopPropagation(); pubX(); });
   var rp = E("button.btn", icon("replay"), "replay"); rp.addEventListener("click", function (e) { e.stopPropagation(); ctl.go(0); });
-  return E("div.btns", copyBtn("button.btn.solid.wide", "link", "copy link to this devwrap", pageLink), xb, rp);
+  return E("div.btns", copyBtn("button.btn.solid.wide", "link", "copy link to this devwrap", pageLink), igButton(), xb, rp);
 }
 function endButtons(ctl, lb) {
   var rp = E("button.btn", icon("replay"), "replay"); rp.addEventListener("click", function (e) { e.stopPropagation(); ctl.go(0); });
@@ -1394,7 +1415,7 @@ function endButtons(ctl, lb) {
   var xb = E("button.btn.dark", icon("x"), "post on x"); xb.addEventListener("click", function (e) { e.stopPropagation(); ctl.postX(); });
   /* the main action: publish on devwrap.heedeo.com and get a link to send. Nothing is sent until you press publish there. */
   var cta = lb ? E("a.btn.solid.wide.cta", { href: lb, target: "_blank", rel: "noopener noreferrer" }, E("b", icon("link"), "get your link"), E("small", "put me on the leaderboard. counts only.")) : null;
-  return E("div.btns", cta, xb, sh, rp);
+  return E("div.btns", cta, igButton(), xb, sh, rp);
 }
 function mascotEl(side) {
   var eyes = '<g class="lid"><circle cx="198" cy="226" r="46" fill="#fff"/><circle cx="306" cy="226" r="46" fill="#fff"/><circle cx="210" cy="234" r="21" fill="#15172b"/><circle cx="318" cy="234" r="21" fill="#15172b"/></g>';
@@ -1469,7 +1490,7 @@ function duelButtons(ctl) {
   var sh = E("button.btn", icon("share"), "share"); sh.addEventListener("click", function (e) { e.stopPropagation(); ctl.share(); });
   var lb = lbUrl();
   var cta = lb ? E("a.btn.solid.wide.cta", { href: lb, target: "_blank", rel: "noopener noreferrer" }, E("b", icon("link"), "get your link"), E("small", "your card, with @" + DUEL.handle + " in your crew. counts only.")) : null;
-  return E("div.btns", cta, sh);
+  return E("div.btns", cta, igButton(), sh);
 }
 slide({
   key: "summary", pub: true, theme: "blue", kind: "stairs", last: !PUBMODE, art: function (s) { return {}; }, ok: function () { return true; },
@@ -1485,7 +1506,7 @@ slide({
     add(card, g);
     add(ct, rv(card, 300));
     if (PUBMODE) {
-      add(ct, rv(E("div.note", "published by " + HANDLE + " with npx devwrap. counts only: no prompts, no code, no repo names."), 900));
+      add(ct, rv(E("div.note", "published by " + HANDLE + " with npx devwrap. self-reported counts only: no prompts, no code, no repo names."), 900));
       add(ct, rv(pubButtons(ctl), 1100));
       return;
     }
@@ -1978,29 +1999,40 @@ function pillAt(ctx, cx, y, h, parts, mark) {
   if (mark) { drawMark(ctx, xx, y + h * 0.25, h * 0.5, PAL.blue); xx += mw; }
   parts.forEach(function (p) { txtRaw(ctx, p[0], xx, y + h * 0.64, fs, p[2] || 600, p[1]); font(ctx, fs, p[2] || 600); xx += ctx.measureText(p[0]).width; });
 }
-function frameCard(ctx, W, H, th, def, s, sq) {
-  var m = 72, foot = sq ? 120 : 150;
+function frameCard(ctx, W, H, th, def, s, sq, ig) {
+  var m = 72, foot = ig ? 430 : sq ? 120 : 150;
   ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H);
   var o = def.art ? def.art(s) : {};
   o.grain = 2;
   drawBgArt(ctx, W, H, seedFor(def.key), th, def.kind, 1, o);
   pillAt(ctx, W / 2, 56, 84, [["devwrap", PAL.navy, 620], ["  \u00b7  " + s.year, "#6b6c80", 520]], true);
   if (S.demo) pillAt(ctx, W / 2, 156, 50, [["demo data", "#6b6c80", 600]], false);
-  footBar(ctx, W, H, foot, th);
+  if (ig) igFoot(ctx, W, H, foot, ig); else footBar(ctx, W, H, foot, th);
   var top = sq ? 170 : 250;
   return { x: m, y: top, w: W - 2 * m, h: H - foot - top - 30 };
 }
 function footBar(ctx, W, H, foot, th) {
   pillAt(ctx, W / 2, H - foot + (foot - 76) / 2, 76, [["npx devwrap", PAL.navy, 660], ["  \u00b7  devwrap.heedeo.com", "#6b6c80", 520]], true);
 }
+/* the instagram story footer: the command and the link, then ~200px left clear for instagram's reply bar */
+function igFoot(ctx, W, H, foot, ig) {
+  function fit(parts, h, mark) {
+    for (; h > 40; h -= 4) { var w = 0; parts.forEach(function (p) { font(ctx, h * 0.42, p[2] || 600); w += ctx.measureText(p[0]).width; }); if (w + (mark ? h * 0.7 : 0) + h * 0.9 <= W - 96) break; }
+    return h;
+  }
+  var p1 = [[ig.cmd, PAL.navy, 680]], h1 = fit(p1, 104, true), y = H - foot + 40;
+  pillAt(ctx, W / 2, y, h1, p1, true);
+  var p2 = [[ig.link, "#40435a", 560]];
+  pillAt(ctx, W / 2, y + h1 + 22, fit(p2, 70, false), p2, false);
+}
 function cardSize(size) { return size === "square" ? 1080 : size === "post" ? 1350 : 1920; }
-function drawCard(cv, sl, size, names) {
+function drawCard(cv, sl, size, names, ig) {
   var W = 1080, H = cardSize(size), sq = size === "square", post = size === "post";
   cv.width = W; cv.height = H;
   var ctx = cv.getContext("2d"), th = sl.th;
   var safe = makeSafe(names), c = { th: th, sq: sq, post: post, names: names };
   if (sl.def.full) { sl.def.full(ctx, W, H, safe, c); return; }
-  var box = frameCard(ctx, W, H, th, sl.def, safe, sq);
+  var box = frameCard(ctx, W, H, th, sl.def, safe, sq, size === "story" ? ig : null);
   var k = sq ? 0.82 : post ? 0.95 : 1.1, items, hs = 0, tries;
   function build(kk) { return sl.def.card ? sl.def.card(c, safe, kk) : cardSpec(c, sl.def.spec(safe, false), kk); }
   for (tries = 0; tries < 8; tries++) {
@@ -2332,8 +2364,9 @@ function go(i) {
   i = clamp(i, 0, slides.length - 1);
   if (i === cur) return;
   if (cur >= 0) { slides[cur].el.classList.remove("on", "play"); slides[cur].el.setAttribute("aria-hidden", "true"); }
-  cur = i; elapsed = 0;
+  cur = i; elapsed = 0; pauses.ig = false;
   var r = slides[cur];
+  if (r.def.key === "duel" || r.def.key === "summary") prepIg();
   r.el.classList.add("on"); r.el.setAttribute("aria-hidden", "false");
   fitSlide(r.el);
   if (r.el._pix) r.el._pix();
@@ -2392,6 +2425,7 @@ stage.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 ppBtn.addEventListener("click", function (e) { e.stopPropagation(); setPause("user", !pauses.user); });
 document.addEventListener("keydown", function (e) {
   if (!dlg.hidden) { if (e.key === "Escape") closeShare(); return; }
+  if (!igd.hidden) { if (e.key === "Escape") igClose(); return; }
   if (e.key === "ArrowRight") { e.preventDefault(); next(); }
   else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
   else if (e.key === " " || e.code === "Space") {
@@ -2479,10 +2513,174 @@ document.getElementById("cp").addEventListener("click", function () {
   else fallback();
 });
 
+/* qr:start. A small QR encoder (byte mode, error level M, versions 1 to 10), so the fallback needs no library. */
+function qrMatrix(text) {
+  var bytes = []; var u = unescape(encodeURIComponent(text)); for (var bi = 0; bi < u.length; bi++) bytes.push(u.charCodeAt(bi));
+  var ECC = [10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLK = [1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+  function rawMods(v) { var r = (16 * v + 128) * v + 64; if (v >= 2) { var na = Math.floor(v / 7) + 2; r -= (25 * na - 10) * na - 55; if (v >= 7) r -= 36; } return r; }
+  function dataCw(v) { return Math.floor(rawMods(v) / 8) - ECC[v - 1] * BLK[v - 1]; }
+  var ver = 0;
+  for (var v = 1; v <= 10; v++) if (4 + (v < 10 ? 8 : 16) + 8 * bytes.length <= dataCw(v) * 8) { ver = v; break; }
+  if (!ver) return null;
+  var bits = [];
+  function put(val, n) { for (var i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+  put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(function (b) { put(b, 8); });
+  var cap = dataCw(ver) * 8;
+  put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length % 8) % 8);
+  for (var pad = 0xEC; bits.length < cap; pad ^= 0xEC ^ 0x11) put(pad, 8);
+  var data = []; for (var di = 0; di < bits.length; di += 8) { var by = 0; for (var dj = 0; dj < 8; dj++) by = (by << 1) | bits[di + dj]; data.push(by); }
+  function mul(x, y) { var z = 0; for (var i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; }
+  var deg = ECC[ver - 1], div = []; for (var i0 = 0; i0 < deg - 1; i0++) div.push(0); div.push(1);
+  for (var i1 = 0, root = 1; i1 < deg; i1++) { for (var j1 = 0; j1 < deg; j1++) { div[j1] = mul(div[j1], root); if (j1 + 1 < deg) div[j1] ^= div[j1 + 1]; } root = mul(root, 2); }
+  function rem(d) { var r = div.map(function () { return 0; }); d.forEach(function (b) { var f = b ^ r.shift(); r.push(0); div.forEach(function (c, i) { r[i] ^= mul(c, f); }); }); return r; }
+  var nb = BLK[ver - 1], raw = Math.floor(rawMods(ver) / 8), nShort = nb - raw % nb, shortLen = Math.floor(raw / nb), blocks = [];
+  for (var b2 = 0, k = 0; b2 < nb; b2++) {
+    var dat = data.slice(k, k + shortLen - deg + (b2 < nShort ? 0 : 1)); k += dat.length;
+    var ec = rem(dat); if (b2 < nShort) dat.push(0); blocks.push(dat.concat(ec));
+  }
+  var cw = [];
+  for (var c3 = 0; c3 < blocks[0].length; c3++) for (var b3 = 0; b3 < nb; b3++) if (c3 !== shortLen - deg || b3 >= nShort) cw.push(blocks[b3][c3]);
+  var n = ver * 4 + 17, M = [], F = [];
+  for (var y0 = 0; y0 < n; y0++) { M.push([]); F.push([]); for (var x0 = 0; x0 < n; x0++) { M[y0].push(false); F[y0].push(false); } }
+  function fn(x, y, d) { M[y][x] = d; F[y][x] = true; }
+  for (var t = 0; t < n; t++) { fn(6, t, t % 2 === 0); fn(t, 6, t % 2 === 0); }
+  [[3, 3], [n - 4, 3], [3, n - 4]].forEach(function (p) {
+    for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+      var xx = p[0] + dx, yy = p[1] + dy, dist = Math.max(Math.abs(dx), Math.abs(dy));
+      if (xx >= 0 && xx < n && yy >= 0 && yy < n) fn(xx, yy, dist !== 2 && dist !== 4);
+    }
+  });
+  if (ver > 1) {
+    var na = Math.floor(ver / 7) + 2, step = Math.ceil((ver * 4 + 4) / (na * 2 - 2)) * 2, al = [6];
+    for (var pos = n - 7; al.length < na; pos -= step) al.splice(1, 0, pos);
+    al.forEach(function (ay, ai) { al.forEach(function (ax, aj) {
+      if ((ai === 0 && aj === 0) || (ai === 0 && aj === na - 1) || (ai === na - 1 && aj === 0)) return;
+      for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) fn(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }); });
+  }
+  function format(mask) {
+    var d = mask, r = d; for (var i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+    var b = ((d << 10) | r) ^ 0x5412; function g(i) { return ((b >>> i) & 1) === 1; }
+    for (var i2 = 0; i2 <= 5; i2++) fn(8, i2, g(i2));
+    fn(8, 7, g(6)); fn(8, 8, g(7)); fn(7, 8, g(8));
+    for (var i3 = 9; i3 < 15; i3++) fn(14 - i3, 8, g(i3));
+    for (var i4 = 0; i4 < 8; i4++) fn(n - 1 - i4, 8, g(i4));
+    for (var i5 = 8; i5 < 15; i5++) fn(8, n - 15 + i5, g(i5));
+    fn(8, n - 8, true);
+  }
+  format(0);
+  if (ver >= 7) {
+    var vr = ver; for (var i6 = 0; i6 < 12; i6++) vr = (vr << 1) ^ ((vr >>> 11) * 0x1F25);
+    var vb = (ver << 12) | vr;
+    for (var i7 = 0; i7 < 18; i7++) { var bit = ((vb >>> i7) & 1) === 1, a = n - 11 + i7 % 3, bb = Math.floor(i7 / 3); fn(a, bb, bit); fn(bb, a, bit); }
+  }
+  for (var right = n - 1, bi2 = 0; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (var vert = 0; vert < n; vert++) for (var j = 0; j < 2; j++) {
+      var x = right - j, up = ((right + 1) & 2) === 0, y = up ? n - 1 - vert : vert;
+      if (!F[y][x] && bi2 < cw.length * 8) { M[y][x] = ((cw[bi2 >>> 3] >>> (7 - (bi2 & 7))) & 1) === 1; bi2++; }
+    }
+  }
+  function maskHit(m, x, y) {
+    switch (m) {
+      case 0: return (x + y) % 2 === 0; case 1: return y % 2 === 0; case 2: return x % 3 === 0; case 3: return (x + y) % 3 === 0;
+      case 4: return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; case 5: return x * y % 2 + x * y % 3 === 0;
+      case 6: return (x * y % 2 + x * y % 3) % 2 === 0; default: return ((x + y) % 2 + x * y % 3) % 2 === 0;
+    }
+  }
+  function applyMask(m) { for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (!F[y][x] && maskHit(m, x, y)) M[y][x] = !M[y][x]; }
+  /* penalty rules 1, 2 and 4 of the standard; good enough to pick a readable mask */
+  function penalty() {
+    var p = 0, dark = 0;
+    for (var a = 0; a < n; a++) {
+      var rr = 1, rc = 1;
+      for (var b = 1; b < n; b++) {
+        if (M[a][b] === M[a][b - 1]) { rr++; if (rr === 5) p += 3; else if (rr > 5) p++; } else rr = 1;
+        if (M[b][a] === M[b - 1][a]) { rc++; if (rc === 5) p += 3; else if (rc > 5) p++; } else rc = 1;
+      }
+    }
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+      if (M[y][x]) dark++;
+      if (x < n - 1 && y < n - 1 && M[y][x] === M[y][x + 1] && M[y][x] === M[y + 1][x] && M[y][x] === M[y + 1][x + 1]) p += 3;
+    }
+    return p + Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n)) * 10;
+  }
+  var best = 0, bestP = Infinity;
+  for (var m = 0; m < 8; m++) { applyMask(m); format(m); var pp = penalty(); if (pp < bestP) { bestP = pp; best = m; } applyMask(m); }
+  applyMask(best); format(best);
+  return M;
+}
+/* qr:end */
+/* instagram story. The image is drawn when the duel or summary slide shows, so the tap can share at once
+   (ios needs navigator.share inside the tap). The duel card is the image when there was a duel. */
+var IG = { file: null, busy: false };
+function igInfo() {
+  var path = ME ? "/u/" + ME : "";
+  return { url: "https://" + SITE + path, link: SITE + path, cmd: ME ? "npx devwrap vs " + ME : "npx devwrap" };
+}
+function igSlide() { var i = keyIndex("duel"); if (i < 0) i = keyIndex("summary"); return i >= 0 ? slides[i] : null; }
+function igName() { return "devwrap-" + S.year + "-story.png"; }
+function igDraw(c2) { var r = igSlide(); if (!r) return false; drawCard(c2, r, "story", false, igInfo()); return true; }
+function prepIg() {
+  if (IG.file || IG.busy || !igSlide()) return;
+  IG.busy = true;
+  loadFonts().then(function () {
+    var c2 = document.createElement("canvas");
+    if (!igDraw(c2)) { IG.busy = false; return; }
+    c2.toBlob(function (b) { IG.busy = false; if (b) IG.file = new File([b], igName(), { type: "image/png" }); }, "image/png");
+  });
+}
+function igToast(t) {
+  var n = document.getElementById("igt"); n.textContent = t; n.hidden = false;
+  clearTimeout(igToast.t); igToast.t = setTimeout(function () { n.hidden = true; }, 9000);
+}
+function qrSvg(text) {
+  var M = qrMatrix(text); if (!M) return null;
+  var n = M.length, q = 4, d = "";
+  for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (M[y][x]) d += "M" + (x + q) + " " + (y + q) + "h1v1h-1z";
+  return svgEl('<svg viewBox="0 0 ' + (n + 2 * q) + " " + (n + 2 * q) + '" shape-rendering="crispEdges" role="img" aria-label="qr code for ' + text + '"><rect width="100%" height="100%" fill="#fff"/><path fill="#15172b" d="' + d + '"/></svg>');
+}
+var igd = document.getElementById("igd");
+document.getElementById("igx").appendChild(icon("close"));
+function igClose() { igd.hidden = true; setPause("dialog", false); }
+document.getElementById("igx").addEventListener("click", igClose);
+igd.addEventListener("click", function (e) { if (e.target === igd) igClose(); });
+/* no file sharing here (most desktops): save the image and show a qr code that opens the page on a phone */
+function igFallback(file, info) {
+  saveBlob(file, igName());
+  var box = document.getElementById("igq"); box.textContent = "";
+  var q = qrSvg(info.url);
+  if (q) add(box, q);
+  add(box, E("p", "image saved. scan this with your phone to open ", E("b", info.link), ", then share the story from there. your link is copied."));
+  setPause("dialog", true);
+  igd.hidden = false;
+}
+function igShare() {
+  var info = igInfo(), file = IG.file;
+  copyText(info.url, function () {});
+  if (!file) {
+    var c2 = document.createElement("canvas");
+    if (!igDraw(c2)) return;
+    file = IG.file = new File([dataURLBlob(c2.toDataURL("image/png"))], igName(), { type: "image/png" });
+  }
+  var phone = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+  var can = false; try { can = phone && !!navigator.share && !!navigator.canShare && navigator.canShare({ files: [file] }); } catch (e) {}
+  if (!can) { igFallback(file, info); return; }
+  pauses.ig = true;
+  igToast("pick instagram, then story. add a link sticker. your link is copied.");
+  navigator.share({ files: [file] }).catch(function (e) { if (!e || e.name !== "AbortError") igFallback(file, info); });
+}
+function igButton() {
+  var b = E("button.btn", icon("story"), "share to instagram story");
+  b.addEventListener("click", function (e) { e.stopPropagation(); igShare(); });
+  return b;
+}
+
 /* hooks for local testing, only with #debug in the url */
 if (/debug/.test(location.hash)) window.__recap = {
   go: go, cur: function () { return cur; }, pause: function (v) { setPause("user", v); },
   slides: function () { return slides.map(function (r) { return r.def.key; }); },
+  igDraw: function (c2) { return loadFonts().then(function () { return igDraw(c2); }); }, igInfo: igInfo, qr: qrMatrix, ig: igShare, igReady: function () { return !!IG.file; },
   draw: function (c2, size, names) { return loadFonts().then(function () { drawCard(c2, slides[cur], size, names); }); },
   text: shareText, xtext: function (names) { return xText(slides[cur], !!names); },
   freeze: function (t) { FREEZE = t == null ? null : t; },
