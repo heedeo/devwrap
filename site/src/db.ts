@@ -79,7 +79,8 @@ export async function board(env: Env, which: Board, year: number, nowMs = Date.n
       `SELECT SUM(CASE WHEN ${CLEAN} ${which === "week" ? "AND week_key = ?4 AND week_days > 0" : ""} THEN 1 ELSE 0 END) AS c,
               SUM(CASE WHEN has_days = 1 AND suspect = 1 THEN 1 ELSE 0 END) AS w
        FROM entries WHERE year = ?1 AND demo <= ?2`,
-    ).bind(year, demoOk(env), nowMs - WAIT_MS, wk),
+      // D1 refuses a bound parameter that the SQL does not use: ?4 is only in the weekly board.
+    ).bind(...[year, demoOk(env), nowMs - WAIT_MS, ...(which === "week" ? [wk] : [])]),
   ]);
   const total = Number(counts.results[0]?.c ?? 0);
   const rows = list.results.map((r, i) => ({ ...r, week_days: (r as Row & { wd: number }).wd, rank_label: rankLabel(i + 1, total) }));
