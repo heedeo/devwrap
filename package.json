@@ -1,10 +1,10 @@
 {
-  "name": "heedeo-codewrapped",
-  "version": "0.1.0",
-  "description": "Your year with AI coding agents. A local, open source recap of Claude Code, Codex, Cursor, OpenCode and Gemini CLI, plus your git history. Nothing leaves your machine.",
+  "name": "devwrapped",
+  "version": "0.2.0",
+  "description": "Your year with AI coding agents. A local, open source recap of Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Copilot, Cline and Aider, plus your git history. Made by Heedeo. Nothing leaves your machine.",
   "type": "module",
   "bin": {
-    "heedeo-codewrapped": "dist/cli.mjs"
+    "devwrapped": "dist/cli.mjs"
   },
   "files": [
     "dist",
@@ -36,14 +36,17 @@
   ],
   "author": "Heedeo (https://heedeo.com)",
   "license": "MIT",
-  "homepage": "https://heedeo.com/?utm_source=codewrapped",
+  "homepage": "https://wrapped.heedeo.com/?utm_source=devwrapped",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/heedeo/codewrapped.git"
+    "url": "git+https://github.com/heedeo/devwrapped.git"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
+  },
+  "bugs": {
+    "url": "https://github.com/heedeo/devwrapped/issues"
   }
 }

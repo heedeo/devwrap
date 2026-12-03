@@ -1,12 +1,12 @@
-# heedeo-codewrapped
+# devwrapped
 
-your year with ai coding agents.
+your year with ai coding agents. made by [heedeo](https://wrapped.heedeo.com/?utm_source=devwrapped&utm_medium=readme).
 
 ```sh
-npx heedeo-codewrapped
+npx devwrapped
 ```
 
-it reads your claude code, codex, cursor, opencode and gemini cli history, plus the git history of the repos they touched. then it opens a story of your year in your browser. it runs on your machine. it sends 0 bytes.
+it reads your claude code, codex, cursor, opencode, gemini cli, copilot, cline, roo code, kilo code and aider history, plus the git history of the repos they touched. then it opens a story of your year in your browser. it runs on your machine. it sends 0 bytes.
 
 - how many prompts you sent, and how many hours you spent with agents
 - which agent won each month
@@ -21,7 +21,7 @@ it reads your claude code, codex, cursor, opencode and gemini cli history, plus 
 this is a security company's tool, so the rules are strict.
 
 - **no network.** the cli makes no network requests. the recap page loads nothing from the internet. fonts are inlined.
-- **local only.** it reads files on your disk and writes one html file, `~/Downloads/heedeo-recap-<year>.html`, with owner-only permissions.
+- **local only.** it reads files on your disk and writes one html file, `~/Downloads/devwrapped-<year>.html`, with owner-only permissions.
 - **your words stay on your screen.** the page shows a few of your own prompt snippets (your first prompt of the year, your most repeated phrases). share cards never include them. repo names are hidden on share cards unless you turn them on.
 - **zero runtime dependencies.** the published package is one bundled file. read it: `dist/cli.mjs`.
 - **no install scripts.**
@@ -91,6 +91,6 @@ new agent parsers are welcome. add a provider, a synthetic fixture and a test. n
 
 ## made by heedeo
 
-[heedeo](https://heedeo.com/?utm_source=codewrapped&utm_medium=readme) tells humans, good agents and bots apart at sign-up. free for 1,000 checks a month.
+[heedeo](https://heedeo.com/?utm_source=devwrapped&utm_medium=readme) tells humans, good agents and bots apart at sign-up. free for 1,000 checks a month.
 
 mit license.
