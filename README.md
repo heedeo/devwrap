@@ -38,7 +38,7 @@ run `npx devwrap`. before the scan, it asks once for your github username. type 
 - it prints `fetching public github data for <user> from api.github.com` before the first request. the fetch runs next to the local scan.
 - it sends github only your username, plus your token if one is set. nothing from your local scan leaves your machine.
 - it reads `$GITHUB_TOKEN` or `$GH_TOKEN` if set, and then uses the graphql api. it reads no other credential and does not run `gh`. the token is never printed, stored or written into the html.
-- without a token it uses the public rest api. github does not give the contribution calendar, reviews or private counts there, so those show as unknown, never as zero. the tokenless api allows 60 requests an hour and 10 searches a minute.
+- without a token it uses the public rest api. github does not give the contribution calendar, reviews or private counts there, so those show as unknown, never as zero. commits are unknown too: github's public commit search matches an author email, so it also counts commits that other repos copy, mirror or attribute to you. the tokenless api allows 60 requests an hour and 10 searches a minute.
 - with a token, private repo names are left out. only counts are kept.
 - if github fails (no such user, rate limit, no network), the recap still runs without it.
 - `--demo` reads nothing from disk. it calls github only when you give a name. if you skip, it shows made-up github data and makes no request.

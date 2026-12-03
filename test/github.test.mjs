@@ -161,7 +161,7 @@ test("rest path: public counts, nulls for what it cannot get", async () => {
   const g = await fetchGitHub("@octo", { year: 2026, fetch: f, now: NOW });
 
   const paths = f.calls.map((c) => new URL(c.url).pathname).sort();
-  assert.deepEqual(paths, ["/search/commits", "/search/issues", "/search/issues", "/users/octo", "/users/octo/repos"]);
+  assert.deepEqual(paths, ["/search/issues", "/search/issues", "/users/octo", "/users/octo/repos"], "no commit search");
   for (const c of f.calls) {
     assert.equal(c.init.headers.authorization, undefined, "no auth header without a token");
     assert.ok(c.init.signal);
@@ -171,7 +171,6 @@ test("rest path: public counts, nulls for what it cannot get", async () => {
   assert.equal(repos.searchParams.get("sort"), "pushed");
   const qs = f.calls.filter((c) => c.url.includes("/search/")).map((c) => new URL(c.url).searchParams.get("q")).sort();
   assert.deepEqual(qs, [
-    "author:octo committer-date:2026-01-01..2026-12-03",
     "type:issue author:octo created:2026-01-01..2026-12-03",
     "type:pr author:octo created:2026-01-01..2026-12-03",
   ]);
@@ -179,17 +178,16 @@ test("rest path: public counts, nulls for what it cannot get", async () => {
   assert.equal(g.source, "rest");
   assert.equal(g.user.login, "octo");
   assert.equal(g.user.followers, 10);
-  assert.equal(g.commits, 3);
   assert.equal(g.prs, 5);
   assert.equal(g.issues, 2);
-  for (const k of ["contributions", "reviews", "private", "daily", "streak", "busiestDay", "busiestWeekday", "weekendPct"]) {
+  for (const k of ["contributions", "commits", "reviews", "private", "daily", "streak", "busiestDay", "busiestWeekday", "weekendPct"]) {
     assert.equal(g[k], null, `${k} is null without a token`);
   }
-  // Every commit came back, so per-repo counts are exact.
-  assert.deepEqual(g.topRepos, [
-    { name: "octo/widget", commits: 2, stars: 42, language: "TypeScript" },
-    { name: "other/lib", commits: 1, stars: null, language: null },
-  ]);
+  // Own public repos pushed this year, by stars. No per-repo commit counts.
+  assert.ok(g.topRepos.length > 0);
+  for (const r of g.topRepos) assert.equal(r.commits, null);
+  assert.equal(g.topRepos[0].name, "octo/widget");
+  assert.ok(g.notes.some((n) => n.includes("commit counts need a token")));
   // Fork and the repo not pushed this year are left out. 900 + 500 KB.
   assert.deepEqual(g.languages, [{ name: "TypeScript", pct: 64.3 }, { name: "Python", pct: 35.7 }]);
   assert.equal(g.newRepos, 2);
@@ -198,14 +196,14 @@ test("rest path: public counts, nulls for what it cannot get", async () => {
   assert.ok(g.notes.some((n) => n.includes("without a token")));
 });
 
-test("rest path: more commits than one page means no per-repo commit counts", async () => {
-  const many = { ...fixture("rest-search-commits.json"), total_count: 4000 };
-  const f = mockFetch(restRoutes({ "/search/commits": () => json(many) }));
+test("rest path: commit search noise never becomes a commit count", async () => {
+  // GitHub's commit search matched 11,016 octocat commits in 2026, all in other people's repos.
+  const noisy = { total_count: 11016, incomplete_results: false, items: [{ repository: { full_name: "someone/else", owner: { login: "someone" }, private: false } }] };
+  const f = mockFetch(restRoutes({ "/search/commits": () => json(noisy) }));
   const g = await fetchGitHub("octo", { year: 2026, fetch: f, now: NOW });
-  assert.equal(g.commits, 4000);
-  assert.ok(g.topRepos.length > 0);
-  for (const r of g.topRepos) assert.equal(r.commits, null);
-  assert.equal(g.topRepos[0].name, "octo/widget");
+  assert.equal(g.commits, null);
+  assert.ok(!g.topRepos.some((r) => r.name === "someone/else"));
+  assert.ok(!f.calls.some((c) => c.url.includes("/search/commits")));
 });
 
 test("rest path: a full repo page that may go on leaves new repos unknown", async () => {
@@ -231,7 +229,7 @@ test("rest path: an incomplete search gives null, never a partial count", async 
 
 test("rest path: a search rate limit keeps the profile and nulls the counts", async () => {
   const limited = () => json({ message: "API rate limit exceeded" }, 403, { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1796301000" });
-  const f = mockFetch(restRoutes({ "/search/commits": limited, "/search/issues": limited }));
+  const f = mockFetch(restRoutes({ "/search/issues": limited }));
   const g = await fetchGitHub("octo", { year: 2026, fetch: f, now: NOW });
   assert.equal(g.user.login, "octo");
   assert.equal(g.commits, null);

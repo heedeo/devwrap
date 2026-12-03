@@ -448,9 +448,13 @@ async function viaRest(ctx: Ctx, w: Win, notes: string[]): Promise<GitHubStats> 
   const search = (kind: string, q: string, perPage: number) =>
     request(ctx, `/search/${kind}?${new URLSearchParams({ q, per_page: String(perPage) })}`, `the ${kind} search`);
 
-  const [reposR, commitsR, prsR, issuesR] = await Promise.allSettled([
+  // No commit search. GitHub's commit search matches the author email, not the
+  // account's own work: it counts commits in other people's repos that copy,
+  // mirror or import history, or that use the email by mistake. For octocat in
+  // 2026 it gave 11,016, with 0 of them in octocat's own repos. Commits stay
+  // null without a token. The GraphQL path uses GitHub's own contribution count.
+  const [reposR, prsR, issuesR] = await Promise.allSettled([
     request(ctx, `/users/${encodeURIComponent(ctx.login)}/repos?per_page=100&sort=pushed`, "the repo list"),
-    search("commits", `author:${ctx.login} committer-date:${range}`, 100),
     search("issues", `type:pr author:${ctx.login} created:${range}`, 1),
     search("issues", `type:issue author:${ctx.login} created:${range}`, 1),
   ]);
@@ -473,7 +477,6 @@ async function viaRest(ctx: Ctx, w: Win, notes: string[]): Promise<GitHubStats> 
     return typeof j?.total_count === "number" ? j.total_count : null;
   };
 
-  const commits = countOf(commitsR, "commit");
   const prs = countOf(prsR, "pull request");
   const issues = countOf(issuesR, "issue");
   const repoList: any[] = failed(reposR, "the repo list") ? [] : (reposR as PromiseFulfilledResult<any>).value;
@@ -483,45 +486,18 @@ async function viaRest(ctx: Ctx, w: Win, notes: string[]): Promise<GitHubStats> 
   // Own, public, non-fork repos.
   const own = repos.filter((r) => r && !r.fork && !r.private);
   const live = own.filter((r) => r.pushed_at && r.pushed_at.slice(0, 10) >= w.from && (r.created_at ?? "").slice(0, 10) <= w.to);
-  const byName = new Map<string, any>(own.map((r) => [String(r.full_name), r]));
 
-  // Top repos. Exact commit counts only when the search returned every commit.
-  let topRepos: GitHubStats["topRepos"] = [];
-  const cj = commitsR.status === "fulfilled" ? commitsR.value : null;
-  const items: any[] = Array.isArray(cj?.items) ? cj.items : [];
-  if (commits != null && commits > 0 && items.length >= commits) {
-    const tally = new Map<string, number>();
-    const meta = new Map<string, any>();
-    for (const it of items) {
-      const repo = it?.repository;
-      if (!repo?.full_name || repo.private) continue;
-      add(tally, repo.full_name, 1);
-      meta.set(repo.full_name, repo);
-    }
-    topRepos = [...tally.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, TOP_REPOS)
-      .map(([name, c]) => {
-        const r = byName.get(name) ?? meta.get(name);
-        return {
-          name,
-          commits: c,
-          stars: typeof r?.stargazers_count === "number" ? r.stargazers_count : null,
-          language: r?.language ?? null,
-        };
-      });
-  } else {
-    topRepos = [...live]
-      .sort((a, b) => (b.stargazers_count ?? 0) - (a.stargazers_count ?? 0))
-      .slice(0, TOP_REPOS)
-      .map((r) => ({
-        name: String(r.full_name),
-        commits: null,
-        stars: typeof r.stargazers_count === "number" ? r.stargazers_count : null,
-        language: r.language ?? null,
-      }));
-    if (topRepos.length) notes.push("top repos are your own public repos pushed this year, by stars. commit counts per repo need a token.");
-  }
+  // Top repos: your own public repos pushed this year, by stars. No commit counts.
+  const topRepos: GitHubStats["topRepos"] = [...live]
+    .sort((a, b) => (b.stargazers_count ?? 0) - (a.stargazers_count ?? 0))
+    .slice(0, TOP_REPOS)
+    .map((r) => ({
+      name: String(r.full_name),
+      commits: null,
+      stars: typeof r.stargazers_count === "number" ? r.stargazers_count : null,
+      language: r.language ?? null,
+    }));
+  if (topRepos.length) notes.push("top repos are your own public repos pushed this year, by stars. commit counts per repo need a token.");
 
   // Languages: each repo's main language, weighted by repo size.
   const weights = new Map<string, number>();
@@ -540,7 +516,7 @@ async function viaRest(ctx: Ctx, w: Win, notes: string[]): Promise<GitHubStats> 
 
   notes.push(
     "without a token, github gives no contribution calendar, reviews or private counts.",
-    "commit counts cover the default branch of public repos only.",
+    "commit counts need a token. github's public commit search also counts commits that other repos copy or attribute to you, so devwrap leaves it out.",
   );
 
   return finish({
@@ -556,7 +532,7 @@ async function viaRest(ctx: Ctx, w: Win, notes: string[]): Promise<GitHubStats> 
       followers: typeof u?.followers === "number" ? u.followers : null,
     },
     contributions: null,
-    commits,
+    commits: null,
     prs,
     issues,
     reviews: null,
