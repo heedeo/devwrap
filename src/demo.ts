@@ -128,7 +128,7 @@ export function demoStats(year = new Date().getFullYear()): Stats {
         { typo: "becuase", fix: "because", count: 7 }, { typo: "componet", fix: "component", count: 5 },
         { typo: "lenght", fix: "length", count: 4 }, { typo: "seperate", fix: "separate", count: 3 },
       ],
-      pushback: { no: 418, meant: 96, stop: 37 },
+      pushback: { no: 418, meant: 96, stop: 37, top: "no bro i meant the other button" },
       netProgress: { add: 1204, remove: 388 },
       images: 342,
     },

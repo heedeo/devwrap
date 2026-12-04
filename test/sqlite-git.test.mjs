@@ -91,7 +91,7 @@ test("cursor and opencode from SQLite", async () => {
   assert.deepEqual(o.tokens, { input: 1080, output: 140, cacheRead: 5000, cacheWrite: 0 });
   assert.equal(o.unpricedTokens, 100); // big-pickle has no price and cost 0
   // sonnet-4-5: 1000*3e-6 + 100*1.5e-5 + 5000*3e-7 = 0.006, plus reported 0.5
-  assert.equal(o.costUSD, 0.51);
+  assert.equal(o.costUSD, 0.52); // full api price beats the 0.51 opencode reported
   assert.equal(s.authFiles.count, 1); // src/signup/form.tsx
   assert.equal(s.tools.find((t) => t.name === "edit").count, 1);
   assert.equal(s.words.yesCount, 1);

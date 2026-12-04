@@ -529,6 +529,7 @@ function makeSafe(names) {
   var s = JSON.parse(JSON.stringify(S));
   if (s.firstPrompt) s.firstPrompt.text = "";
   s.words.topPhrases = []; s.words.topWords = []; s.words.typos = [];
+  if (s.words.pushback) s.words.pushback.top = null;
   if (s.rage) { s.rage.angriest = null; s.rage.topSwears = s.rage.topSwears.map(function (x) { return { word: mask(x.word), count: x.count }; }); }
   if (!names) {
     s.repos = s.repos.map(function (r, i) { return { name: "repo " + (i + 1), prompts: r.prompts, commits: r.commits }; });
@@ -869,7 +870,7 @@ slide({
 });
 
 /* 5b. pushback, screenshots and typos. Typos are local-only: page only. */
-var PUSHQ = "\u201cno bro, i meant\u2026\u201d";
+var PUSHQ = "you pushed back.";
 function pushCells(pb) {
   var c = [];
   if (!pb) return c;
@@ -888,12 +889,15 @@ slide({
   ok: function () { var w = S.words; return !!w.pushback || w.images > 0 || w.typos.length > 0; },
   spec: function (s, dom) {
     var w = s.words, pb = w.pushback, x = [], c = pushCells(pb), sp;
+    /* LOCAL-ONLY: the person's own pushback words show on their own screen only, never on cards or share text. */
+    var own = dom && pb && pb.top ? pb.top : "";
+    if (own.length > 24) x.push({ t: "quote", d: "\u201c" + own + "\u201d" });
     if (c.length) x.push({ t: "cells", d: c });
     if (pb && w.images > 0) x.push({ t: "note", d: "you also pasted " + fmt(w.images) + " " + plural(w.images, "screenshot") + ". a picture is worth 1,000 tokens." });
     if (dom && w.typos.length) x.push({ t: "node", d: typosEl(w.typos) });
     if (pb) {
       var tot = (pb.no || 0) + (pb.meant || 0) + (pb.stop || 0);
-      sp = { k: "pushback", title: PUSHQ, joke: tot > 0 ? fmt(tot) + " corrections. it heard you. it did not listen." : "you never pushed back. saint behavior.", x: x };
+      sp = { k: "pushback", title: own && own.length <= 24 ? "\u201c" + own + "\u201d" : PUSHQ, joke: tot > 0 ? fmt(tot) + " corrections. it heard you. it did not listen." : "you never pushed back. saint behavior.", x: x };
     } else if (w.images > 0) sp = { k: "show, don\u2019t tell", hero: w.images, unit: plural(w.images, "screenshot"), joke: "pasted into prompts. a picture is worth 1,000 tokens.", x: x };
     else sp = { k: "typos decoded", title: "your agent read your typos.", joke: "and fixed them without a word. that\u2019s love.", x: x };
     return sp;
@@ -1018,7 +1022,7 @@ function normExtra(r) {
   function nz(v) { return isN(v) && v >= 0 ? Math.round(v) : null; }
   wd.typos = A(w.typos).filter(O).map(function (t) { return { typo: Str(t.typo), fix: Str(t.fix), count: Math.max(0, Math.round(N(t.count))) }; }).filter(function (t) { return t.typo && t.fix && t.typo !== t.fix; }).slice(0, 8);
   var pb = O(w.pushback);
-  wd.pushback = pb ? { no: nz(pb.no), meant: nz(pb.meant), stop: nz(pb.stop) } : null;
+  wd.pushback = pb ? { no: nz(pb.no), meant: nz(pb.meant), stop: nz(pb.stop), top: Str(pb.top).slice(0, 80) || null } : null;
   if (wd.pushback && wd.pushback.no == null && wd.pushback.meant == null && wd.pushback.stop == null) wd.pushback = null;
   var np = O(w.netProgress);
   wd.netProgress = np && nz(np.add) != null && nz(np.remove) != null && np.add + np.remove > 0 ? { add: nz(np.add), remove: nz(np.remove) } : null;
@@ -1225,15 +1229,15 @@ slide({
   ok: function () { return PUBMODE ? S.totals.costUSD > 0 : S.agents.some(function (a) { return !!a.tokens; }); },
   spec: function (s, dom) {
     var t = s.totals, R = receiptLines(s), x = [];
-    if (PUBMODE) return { k: "the receipt", hero: t.costUSD, f: usd, joke: "API-equivalent value of the tokens. not what was paid." };
+    if (PUBMODE) return { k: "the receipt", hero: t.costUSD, f: usd, joke: "full api price of the tokens, no cache discount. not what was paid." };
     x.push({ t: "rows", max: dom ? 8 : 4, d: s.agents.map(function (a) { return { a: a.name, b: !a.tokens ? "not on disk" : a.costUSD != null ? usd(a.costUSD) : compact(a.tokens.input + a.tokens.output) + " tokens" }; }) });
-    if (t.cacheSavedUSD > 0) x.push({ t: "note", d: "caching saved you " + usd(t.cacheSavedUSD) + ". " + compact(t.tokensAll) + " tokens in all." });
-    if (R.anyCost) return { k: "the receipt", hero: t.costUSD, f: usd, joke: "API-equivalent value. not what you paid.", x: x };
+    if (t.tokensAll > 0) x.push({ t: "note", d: compact(t.tokensAll) + " tokens in all." });
+    if (R.anyCost) return { k: "the receipt", hero: t.costUSD, f: usd, joke: "full api price, no cache discount. not what you paid.", x: x };
     return { k: "the receipt", hero: compact(t.tokensAll), unit: "tokens", joke: "with cache. prices not on disk.", x: x };
   },
   text: function (s) {
     var t = s.totals, r = receiptLines(s);
-    if (r.anyCost) return compact(t.tokensAll) + " tokens with ai coding agents in " + s.year + ". API-equivalent value: " + usd(t.costUSD) + "." + (t.cacheSavedUSD > 0 ? " caching saved " + usd(t.cacheSavedUSD) + "." : "");
+    if (r.anyCost) return compact(t.tokensAll) + " tokens with ai coding agents in " + s.year + ". full api price: " + usd(t.costUSD) + ".";
     return compact(t.tokensAll) + " tokens with ai coding agents in " + s.year + ".";
   }
 });
@@ -1651,7 +1655,7 @@ function receiptLines(s) {
       anyTok = true;
       L.push({ t: "r", a: "tokens, no cache", b: compact(a.tokens.input + a.tokens.output) });
       if (a.tokens.cacheRead > 0) L.push({ t: "r", a: "cache reads", b: compact(a.tokens.cacheRead) });
-      if (a.costUSD != null) { anyCost = true; L.push({ t: "r", a: "API-equivalent value", b: usd(a.costUSD) }); }
+      if (a.costUSD != null) { anyCost = true; L.push({ t: "r", a: "full api price", b: usd(a.costUSD) }); }
       if (a.unpricedTokens > 0) L.push({ t: "r", a: "unpriced tokens", b: compact(a.unpricedTokens), mu: 1 });
       if (a.tokenWindow && a.window && (a.tokenWindow.from > a.window.from || a.tokenWindow.to < a.window.to)) L.push({ t: "r", a: "tokens cover " + wL(a.tokenWindow), b: "", mu: 1 });
     }

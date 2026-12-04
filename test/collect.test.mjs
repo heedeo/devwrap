@@ -45,11 +45,10 @@ test("claude usage is deduped by message.id + requestId across files", () => {
 
 test("pricing: date suffix lookup, and unknown models go to unpricedTokens", () => {
   const c = agent(basic, "claude");
-  // sonnet-4-5: 200k in * 3e-6 + 100k out * 1.5e-5 + 2M cr * 3e-7 + 400k cw * 3.75e-6 = 4.2
-  assert.equal(c.costUSD, 4.2);
+  // sonnet-4-5, full price, no cache discount: (200k in + 2M cr) * 3e-6 + 100k out * 1.5e-5 + 400k cw * 3.75e-6 = 9.6
+  assert.equal(c.costUSD, 9.6);
   assert.equal(c.unpricedTokens, 30); // mystery-model-1: 10 + 20
-  // cache saved: 2M * (3e-6 - 3e-7) = 5.4
-  assert.ok(basic.totals.cacheSavedUSD >= 5.4);
+  assert.equal(basic.totals.cacheSavedUSD, 0);
 });
 
 test("claude token window and gap for deleted transcripts", () => {

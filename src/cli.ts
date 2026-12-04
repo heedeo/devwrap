@@ -225,7 +225,7 @@ function statRows(s: Stats, t: number): string[] {
   kv("hours", bold(r(s.totals.hours)) + dim(`  over ${r(s.totals.activeDays)} days`));
   if (s.streak) kv("streak", bold(`${Math.round(s.streak.days * e)} days`) + dim("  in a row"));
   if (s.split) kv("agent-written", bold(`${t >= 1 ? s.split.agentPct : (s.split.agentPct * e).toFixed(1)}%`) + dim("  of your new lines"));
-  if (s.totals.costUSD > 0) kv("api value", bold(usd(s.totals.costUSD * e)) + dim("  api-equivalent"));
+  if (s.totals.costUSD > 0) kv("api value", bold(usd(s.totals.costUSD * e)) + dim("  full api price"));
   const rage = s.rage;
   if (rage && (rage.swears || rage.count)) kv("rage", bold(`${r(rage.swears)} swears`) + dim(`  ${r(rage.count)} rage prompts`));
   if (s.latestPrompt) kv("latest prompt", bold(clock(s.latestPrompt.time)) + dim(`  on ${shortDate(s.latestPrompt.date)}`));
