@@ -388,6 +388,8 @@ if (PUBMODE) pubOnly();
 var DUEL = PUBMODE || GHMODE ? null : duelOf(RAW.duel);
 /* the user's own published handle: the CLI knows it after a terminal publish. On /u/:handle it is HANDLE. */
 var ME = PUBMODE ? HANDLE : (O(RAW.me) && /^[a-z0-9_-]{1,39}$/.test(Str(RAW.me.handle)) ? RAW.me.handle : "");
+/* the owner's share link: it carries the key that opens the full story. Bare /u/:handle shows stats only. */
+var MEQ = !PUBMODE && ME && O(RAW.me) && /^\?s=[0-9a-f]{16}$/.test(Str(RAW.me.url).replace(/^https:\/\/devwrap\.heedeo\.com\/u\/[a-z0-9_-]{1,39}/, "")) ? Str(RAW.me.url).slice(Str(RAW.me.url).indexOf("?")) : "";
 function duelOf(d) {
   d = O(d);
   if (!d || !/^[a-z0-9_-]{1,39}$/.test(Str(d.handle))) return null;
@@ -1414,7 +1416,7 @@ function endButtons(ctl, lb) {
 /* your published card, when the terminal published it: open it, never publish again */
 function myCta() {
   if (PUBMODE || !ME) return null;
-  return E("a.btn.solid.wide.cta", { href: "https://" + SITE + "/u/" + ME, target: "_blank", rel: "noopener noreferrer" }, E("b", icon("link"), "open your link"), E("small", SITE + "/u/" + ME));
+  return E("a.btn.solid.wide.cta", { href: "https://" + SITE + "/u/" + ME + MEQ, target: "_blank", rel: "noopener noreferrer" }, E("b", icon("link"), "open your link"), E("small", SITE + "/u/" + ME));
 }
 function mascotEl(side) {
   var eyes = '<g class="lid"><circle cx="198" cy="226" r="46" fill="#fff"/><circle cx="306" cy="226" r="46" fill="#fff"/><circle cx="210" cy="234" r="21" fill="#15172b"/><circle cx="318" cy="234" r="21" fill="#15172b"/></g>';
@@ -2521,7 +2523,7 @@ document.getElementById("cp").addEventListener("click", function () {
 var IG = { file: null, busy: false };
 function igInfo() {
   var path = ME ? "/u/" + ME : "";
-  return { url: "https://" + SITE + path, link: SITE + path, cmd: ME ? "npx devwrap vs " + ME : "npx devwrap" };
+  return { url: "https://" + SITE + path + (ME ? MEQ : ""), link: SITE + path, cmd: ME ? "npx devwrap vs " + ME : "npx devwrap" };
 }
 function igSlide() { var i = keyIndex("duel"); if (i < 0) i = keyIndex("summary"); return i >= 0 ? slides[i] : null; }
 function igName() { return "devwrap-" + S.year + "-story.png"; }

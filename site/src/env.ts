@@ -9,6 +9,8 @@ export interface Env {
   /** Overrides for a local Heedeo stub. Not set in production. */
   HEEDEO_API_URL?: string;
   HEEDEO_SCRIPT_ORIGIN?: string;
+  /** Secret for share keys: /u/:handle?s=<key> opens the full story. A wrangler secret. */
+  SHARE_SECRET?: string;
   /** Salt for hashing client IPs. */
   IP_SALT?: string;
   /** Private plausibility bounds as JSON. A wrangler secret, never in the repo. See integrity.ts. */
