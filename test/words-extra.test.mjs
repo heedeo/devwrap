@@ -93,7 +93,13 @@ test("pushback: no, meant and stop", () => {
     "i meant the other file", "I mean the header", "that's not what i asked", "thats not what I said", "meaning?",
     "stop", "STOP!", "stop doing that", "stopping point", "please stop", "nonstop",
   ));
-  assert.deepEqual(w.pushback, { no: 6, meant: 4, stop: 3 });
+  assert.deepEqual(w.pushback, { no: 6, meant: 4, stop: 3, top: "that's not what i asked" });
+});
+
+test("pushback top: the user's own most-sent pushback, multi-word first, never a path or key", () => {
+  const w = computeWords(P("no", "no", "no", "no bro i meant the navbar", "no bro i meant the navbar", "stop", "no use ~/src/app/page.tsx"));
+  assert.equal(w.pushback.top, "no bro i meant the navbar");
+  assert.equal(computeWords(P("now do the footer")).pushback.top, null);
 });
 
 test("net progress: add against remove or delete", () => {

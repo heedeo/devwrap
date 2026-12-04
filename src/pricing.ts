@@ -56,15 +56,16 @@ export interface Priced {
 }
 
 /**
- * Price one model's usage. A cost the tool reported itself (OpenCode) wins
- * when it is above 0. Unknown models go to unpricedTokens, never into cost.
+ * Price one model's usage at full API price: no cache discount. Cache reads
+ * cost the same as fresh input, cache writes never less than input. A cost
+ * the tool reported itself (OpenCode) wins when it is higher. Unknown models
+ * go to unpricedTokens, never into cost. cacheSavedUSD is always 0.
  */
 export function priceUsage(model: string, u: ModelUsage): Priced {
   const p = lookupPrice(model);
   const tokens = u.input + u.output + u.cacheRead + u.cacheWrite;
-  const saved = p ? u.cacheRead * Math.max(0, p.input - p.cacheRead) : 0;
-  if (u.reportedCost > 0) return { costUSD: u.reportedCost, cacheSavedUSD: saved, unpricedTokens: 0 };
+  const full = p ? (u.input + u.cacheRead) * p.input + u.output * p.output + u.cacheWrite * Math.max(p.input, p.cacheWrite) : 0;
+  if (u.reportedCost > 0) return { costUSD: Math.max(u.reportedCost, full), cacheSavedUSD: 0, unpricedTokens: 0 };
   if (!p) return { costUSD: 0, cacheSavedUSD: 0, unpricedTokens: tokens };
-  const cost = u.input * p.input + u.output * p.output + u.cacheRead * p.cacheRead + u.cacheWrite * p.cacheWrite;
-  return { costUSD: cost, cacheSavedUSD: saved, unpricedTokens: 0 };
+  return { costUSD: full, cacheSavedUSD: 0, unpricedTokens: 0 };
 }

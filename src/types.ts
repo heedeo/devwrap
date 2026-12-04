@@ -146,6 +146,8 @@ export interface Stats {
       no: number; // starts with "no", "nope", "don't" or "dont"
       meant: number; // "i meant", "i mean", "that's not what"
       stop: number; // only "stop", or starts with "stop "
+      /** LOCAL-ONLY. The user's own most-sent pushback prompt, at most 80 chars. Null when none is safe to show. */
+      top?: string | null;
     };
     /** Prompts with the word "add", and prompts with "remove" or "delete". */
     netProgress: { add: number; remove: number };

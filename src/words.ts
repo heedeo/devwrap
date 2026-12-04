@@ -1,5 +1,5 @@
 // Word and rage stats over prompt text. Runs in memory only. Text leaves this
-// module only through LOCAL-ONLY fields (topPhrases, topWords, typos, rage.angriest).
+// module only through LOCAL-ONLY fields (topPhrases, topWords, typos, pushback.top, rage.angriest).
 // No regex here may backtrack on long input: trailing trims use plain loops,
 // and analysis runs on text capped at ANALYSIS_CHARS.
 import type { AgentId, Stats } from "./types.js";
@@ -107,7 +107,7 @@ export function computeWords(prompts: WordInput[], opts: WordOptions = {}): Word
     topPhrases: [],
     topWords: [],
     typos: [],
-    pushback: { no: 0, meant: 0, stop: 0 },
+    pushback: { no: 0, meant: 0, stop: 0, top: null },
     netProgress: { add: 0, remove: 0 },
     images: 0, // set by collect from the agents' own records
   };
@@ -115,6 +115,7 @@ export function computeWords(prompts: WordInput[], opts: WordOptions = {}): Word
   const lens: number[] = [];
   const phrases = new Map<string, number>();
   const words = new Map<string, number>();
+  const pushQuotes = new Map<string, number>();
   let i = 0;
   for (const p of prompts) {
     if ((++i & 255) === 0) checkDeadline();
@@ -136,9 +137,14 @@ export function computeWords(prompts: WordInput[], opts: WordOptions = {}): Word
     if (t.endsWith("?") || t.endsWith("? ")) w.questionCount++;
     if (isCaps(t)) w.capsCount++;
     const lower = t.toLowerCase();
-    if (NO_RE.test(lower)) w.pushback.no++;
-    if (MEANT_RE.test(lower)) w.pushback.meant++;
-    if (key === "stop" || lower.startsWith("stop ")) w.pushback.stop++;
+    const isNo = NO_RE.test(lower), isMeant = MEANT_RE.test(lower), isStop = key === "stop" || lower.startsWith("stop ");
+    if (isNo) w.pushback.no++;
+    if (isMeant) w.pushback.meant++;
+    if (isStop) w.pushback.stop++;
+    if ((isNo || isMeant || isStop) && t.length <= 80) {
+      const q = t.trim().replace(/\s+/g, " ");
+      if (q && safeQuote(q)) pushQuotes.set(q, (pushQuotes.get(q) ?? 0) + 1);
+    }
     if (ADD_RE.test(lower)) w.netProgress.add++;
     if (REMOVE_RE.test(lower)) w.netProgress.remove++;
     typos.add(t);
@@ -164,7 +170,18 @@ export function computeWords(prompts: WordInput[], opts: WordOptions = {}): Word
     .slice(0, 10)
     .map(([text, count]) => ({ text, count }));
   w.typos = typos.result(opts.known);
+  w.pushback.top = topPushback(pushQuotes);
   return w;
+}
+
+/** The pushback prompt the user sent most. Prompts of 2+ words win over one word; ties go to the longer one. */
+export function topPushback(m: Map<string, number>): string | null {
+  let best: { q: string; multi: number; n: number } | null = null;
+  for (const [q, n] of m) {
+    const multi = q.includes(" ") ? 1 : 0;
+    if (!best || multi > best.multi || (multi === best.multi && (n > best.n || (n === best.n && q.length > best.q.length)))) best = { q, multi, n };
+  }
+  return best ? best.q : null;
 }
 
 function isCaps(t: string): boolean {
