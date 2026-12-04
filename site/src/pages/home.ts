@@ -153,7 +153,7 @@ export function homePage(o: { rows: Row[]; total: number; withheld: number; whic
     .join("");
   const [, colLabel] = metric(o.which, { active_days: 0, active_weeks: 0, longest_streak: 0, week_days: 0 } as Row);
   const head = `<thead><tr><th>rank</th><th>handle</th><th class="ar-col">archetype</th><th class="tk-col">tokens</th><th class="sc">${esc(colLabel)}</th></tr></thead>`;
-  const note = `<div class="bnote"><span><b>self-reported.</b> counts come from each person's own machine. we cap days over our limits and hold new cards for 24 hours.</span>${
+  const note = `<div class="bnote"><span><b>self-reported.</b> counts come from each person's own machine. we cap days over our limits.</span>${
     o.withheld ? `<span>${fmt(o.withheld)} ${o.withheld === 1 ? "card is" : "cards are"} withheld for review.</span>` : ""
   }</div>`;
   const tabs = BOARDS.map(
@@ -202,7 +202,7 @@ export function homePage(o: { rows: Row[]; total: number; withheld: number; whic
   ${
     o.rows.length
       ? `<table>${head}<tbody>${rows}</tbody></table>`
-      : `<table aria-hidden="true" style="border-bottom:0">${head}</table><div class="empty"><b>${o.which === "week" ? "no active cards this week yet." : "no cards on the board yet."}</b>run npx devwrap, then publish. a card shows after 24 hours and 7 active days.</div>`
+      : `<table aria-hidden="true" style="border-bottom:0">${head}</table><div class="empty"><b>${o.which === "week" ? "no active cards this week yet." : "no cards on the board yet."}</b>run npx devwrap, then publish. a card shows right away once it has 7 active days.</div>`
   }
   ${note}
 </section>
