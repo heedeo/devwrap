@@ -136,12 +136,12 @@ test("scorePublish: an honest republish after the freeze is not suspect", () => 
   assert.deepEqual(lie.reasons, ["totals"]);
 });
 
-test("clean row: suspect, new, thin and old-cli rows stay off the boards", () => {
+test("clean row: suspect, thin and old-cli rows stay off the boards", () => {
   const base = { has_days: 1, suspect: 0, active_days: 30, created_at: NOW - 2 * 86_400_000 };
   assert.equal(I.boardState(base, NOW), "clean");
   assert.equal(I.boardState({ ...base, suspect: 1 }, NOW), "suspect");
   assert.equal(I.boardState({ ...base, active_days: 6 }, NOW), "few_days");
-  assert.equal(I.boardState({ ...base, created_at: NOW - 3600_000 }, NOW), "waiting");
+  assert.equal(I.boardState({ ...base, created_at: NOW - 60_000 }, NOW), "clean", "a new card joins the board at once");
   assert.equal(I.boardState({ ...base, has_days: 0 }, NOW), "old_cli");
   assert.match(I.boardNote("suspect"), /withheld from the global board/);
   assert.match(I.appealUrl("ash"), /^https:\/\/github\.com\/heedeo\/devwrap\/issues\/new\?title=/);
@@ -168,7 +168,7 @@ test("recruits: clean, not self, one credit per ip_hash", () => {
   assert.equal(I.countRecruits(ref, [r("ash", "IPB")], NOW), 0, "ref == handle");
   assert.equal(I.countRecruits(ref, [r("bo", "IPB", { suspect: 1 })], NOW), 0, "suspect");
   assert.equal(I.countRecruits(ref, [r("bo", "IPB", { active_days: 3 })], NOW), 0, "fewer than 7 active days");
-  assert.equal(I.countRecruits(ref, [r("bo", "IPB", { created_at: NOW - 60_000 })], NOW), 0, "under 24 hours");
+  assert.equal(I.countRecruits(ref, [r("bo", "IPB", { created_at: NOW - 60_000 })], NOW), 1, "a new recruit counts at once");
   assert.equal(I.countRecruits(ref, [r("bo", "IPB", { referred_by: "zed" })], NOW), 0, "another referrer");
   assert.equal(I.countRecruits(ref, [r("bo", null)], NOW), 0, "no ip_hash");
   assert.equal(I.countRecruits(ref, [r("bo", "IPB"), r("cy", "IPC"), r("di", "IPD", { suspect: 1 })], NOW), 2);

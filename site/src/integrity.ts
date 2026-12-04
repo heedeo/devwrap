@@ -49,8 +49,8 @@ export function parseBounds(raw: string | undefined): Bounds | null {
 export const GRACE_DAYS = 7;
 /** A clean row needs this many active days. */
 export const MIN_ACTIVE_DAYS = 7;
-/** A clean row waits this long after its first publish. */
-export const WAIT_MS = 24 * 3600 * 1000;
+/** A clean row waits this long after its first publish. 0: a card joins the board as soon as it is published. */
+export const WAIT_MS = 0;
 /** Minutes in a day: a physical limit, not a plausibility bound. */
 export const DAY_MINUTES = 1440;
 
@@ -204,7 +204,7 @@ export function boardNote(s: BoardState): string {
     case "few_days":
       return "not on the global board yet: it needs 7 active days.";
     case "waiting":
-      return "on the global board 24 hours after the first publish.";
+      return "on the global board soon. refresh in a minute.";
     case "old_cli":
       return "not on the global board: publish again with the latest npx devwrap.";
     default:
