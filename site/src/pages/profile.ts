@@ -229,6 +229,7 @@ export function profilePage(o: { e: Entry; rank: Rank; nonce: string; snap?: Sna
     .join("");
   const facts: [string, string][] = [
     [fmt(p.totals.prompts), "prompts"],
+    ...(p.totals.costUSD > 0 ? ([["$" + fmt(p.totals.costUSD), "credits burnt, full api price"]] as [string, string][]) : []),
     [fmt(p.totals.hours), "hours with agents"],
     [fmt(p.totals.activeDays), "active days"],
     [p.streak ? fmt(p.streak.days) : "0", "day streak"],
@@ -361,12 +362,13 @@ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeT
 const DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
 /** /u/:handle: the published story, with the profile below it. Null when the template hooks moved. */
-export function profileStoryHtml(o: { e: Entry; rank: Rank; nonce: string; snap?: Snapshot; recruits?: number; crew?: CrewRow[] }): string | null {
+export function profileStoryHtml(o: { e: Entry; rank: Rank; nonce: string; snap?: Snapshot; recruits?: number; crew?: CrewRow[]; shareUrl?: string }): string | null {
   const { e } = o;
   const p = e.payload;
   const handle = esc(e.handle);
   const name = esc(e.display || e.handle);
-  const url = `${ORIGIN}/u/${encodeURIComponent(e.handle)}`;
+  // The share link carries the key, so friends who get it see the full story too.
+  const url = o.shareUrl ?? `${ORIGIN}/u/${encodeURIComponent(e.handle)}`;
   const img = `${ORIGIN}/og/${encodeURIComponent(e.handle)}.png?v=${e.updated_at.toString(36)}`;
   const xText = `my ${p.year} devwrap score is ${p.score.total}. ${p.score.tier}, ${p.archetype.name.toLowerCase()}. what's yours? npx devwrap`;
   const xHref = `https://x.com/intent/post?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(url)}`;
@@ -377,6 +379,7 @@ export function profileStoryHtml(o: { e: Entry; rank: Rank; nonce: string; snap?
     .join("");
   const facts: [string, string][] = [
     [fmt(p.totals.prompts), "prompts"],
+    ...(p.totals.costUSD > 0 ? ([["$" + fmt(p.totals.costUSD), "credits burnt, full api price"]] as [string, string][]) : []),
     [fmt(p.totals.hours), "hours with agents"],
     [fmt(p.totals.activeDays), "active days"],
     [p.streak ? fmt(p.streak.days) : "0", "day streak"],

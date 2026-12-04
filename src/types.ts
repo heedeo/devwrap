@@ -264,7 +264,7 @@ export interface Stats {
   /** `npx devwrap vs <handle>`: the rows the CLI picked. Missing when there was no duel. */
   duel?: Duel | null;
   /** The user's own published handle, from ~/.devwrap/state.json. For the share image link. */
-  me?: { handle: string } | null;
+  me?: { handle: string; url?: string } | null;
 }
 
 /**

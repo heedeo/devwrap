@@ -1,5 +1,6 @@
 // devwrap.heedeo.com. One Worker, server-rendered pages, D1 for the board.
 import geistWoff2 from "../../assets/Geist-Variable.woff2";
+import { isShareKey, shareUrl } from "./share-key";
 import pixelWoff2 from "../../assets/GeistPixel-Square.woff2";
 import { artSvg } from "./art";
 import {
@@ -131,7 +132,7 @@ async function publish(req: Request, env: Env): Promise<Response> {
     if (!r.deleteToken || !same(await sha256(r.deleteToken), owner.token_hash)) return taken(r.display);
     const scored = r.payload.days ? scorePublish(r.payload, await storedDays(env, r.handle, r.payload.year), bounds(env), nowMs) : null;
     await saveEntry(env, r.payload, r.handle, r.x, null, { scored, ipHash: null, ref, nowMs });
-    return json(200, { url: `${ORIGIN}/u/${r.handle}`, handle: r.handle, deleteToken: r.deleteToken });
+    return json(200, { url: await shareUrl(env, ORIGIN, r.handle), handle: r.handle, deleteToken: r.deleteToken });
   }
 
   // A new claim must be a GitHub username that exists. Only a clear "no" from
@@ -161,7 +162,7 @@ async function publish(req: Request, env: Env): Promise<Response> {
     if (String(e).includes("UNIQUE")) return taken(r.display);
     throw e;
   }
-  return json(200, { url: `${ORIGIN}/u/${r.handle}`, handle: r.handle, display, deleteToken: token });
+  return json(200, { url: await shareUrl(env, ORIGIN, r.handle), handle: r.handle, display, deleteToken: token });
 }
 
 /** 409 for a handle that has an owner. 0.4.0 CLIs read 409 as "taken" and cut the message at 200 characters. */
@@ -337,12 +338,15 @@ export default {
             return markdownResponse(profileMd(e.handle, e.payload, await rankOf(env, e)), { canonical, head, cache: "public, max-age=60" });
           }
           if (!e) return html(notFoundPage(n), n, 404, { vary: "Accept" });
-          // The published story, with the profile below it. The plain profile page is the fallback.
+          // Stats only, unless the link carries the owner's share key: then the full story.
           const po = {
             e, rank: await rankOf(env, e), nonce: n, snap: await snapshot(req, env, ctx),
             recruits: await recruitCount(env, e.handle), crew: await crewBoard(env, e.handle, e.year),
           };
-          return html(profileStoryHtml(po) ?? profilePage(po), n, 200, { "cache-control": "public, max-age=60", vary: "Accept" });
+          const s = url.searchParams.get("s");
+          const story = (await isShareKey(env, e.handle, s)) ? profileStoryHtml({ ...po, shareUrl: `${ORIGIN}/u/${e.handle}?s=${s}` }) : null;
+          if (story) return html(story, n, 200, { "cache-control": "private, max-age=60", vary: "Accept", "x-robots-tag": "noindex" });
+          return html(profilePage(po), n, 200, { "cache-control": "public, max-age=60", vary: "Accept" });
         }
         if (path === "/og/home.png") return cachedPng(req, ctx, 86400, homeCard);
         const og = path.match(/^\/og\/([a-z0-9_-]{1,39})\.png$/);

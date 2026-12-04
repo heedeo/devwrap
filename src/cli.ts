@@ -17,7 +17,7 @@ import { renderHtml, shareUrlFor } from "./html.js";
 import { buildSharePayload } from "./share.js";
 import { localSide, makeDuel, type Duel } from "./duel.js";
 import { cleanHandle, fetchDuelCard, fetchSince, publishCard } from "./net.js";
-import { comeBackLine, readState, writeState, type State } from "./state.js";
+import { SHARE_URL_RE, comeBackLine, readState, writeState, type State } from "./state.js";
 import { fetchGitHub, isValidGitHubUser } from "./github.js";
 import { suggestGitHubUser } from "./remote.js";
 import {
@@ -497,7 +497,7 @@ async function main() {
   else if (!values.demo || noGh) stats.github = null;
   const card = await cardP;
   if (card && vsHandle) stats.duel = makeDuel(vsHandle, localSide(stats.year, stats.perDay, stats.longestSession?.minutes ?? null), card);
-  if (state) stats.me = { handle: state.handle };
+  if (state) stats.me = { handle: state.handle, ...(state.url ? { url: state.url } : {}) };
   if (!values.json) out();
 
   if (values.json) {
@@ -528,7 +528,7 @@ async function main() {
   const back = comeBackLine(await sinceP);
   if (state) {
     if (back) {
-      out("  " + bold(back) + dim("  devwrap.heedeo.com/u/" + state.handle));
+      out("  " + bold(back) + dim("  " + (state.url ?? "devwrap.heedeo.com/u/" + state.handle).replace(/^https?:\/\//, "")));
       out();
     }
     writeState({ ...state, seenAt: Date.now() });
@@ -563,7 +563,7 @@ async function main() {
       if (r === "cancel") out("  " + dim("not published. the get your link button in your wrapped does it later."));
       else if (r) {
         // The recap shows the real link on its share image from now on.
-        stats.me = { handle: r.handle };
+        stats.me = { handle: r.handle, url: r.url };
         writeFileSync(outFile, renderHtml(template, stats), { mode: 0o600 });
       } else openSubmit = true;
     } else out("  " + dim("not published. the get your link button in your wrapped does it later."));
@@ -610,8 +610,9 @@ async function publishFromTerminal(
     },
   );
   if (!r.ok) return r.next === "browser" ? null : "cancel";
-  writeState({ v: 1, handle: r.handle, token: r.token, seenAt: state?.seenAt || Date.now() });
+  writeState({ v: 1, handle: r.handle, token: r.token, seenAt: state?.seenAt || Date.now(), ...(SHARE_URL_RE.test(r.url) ? { url: r.url } : {}) });
   out("  " + P.fg(LIME)("✓") + "  " + bold("your devwrap is live: ") + blue(r.url.replace(/^https?:\/\//, "")));
+  out("  " + dim("send this link to friends: it opens your full wrapped. the board shows your stats only."));
   out("  " + dim("friends can duel you: ") + bold(`npx devwrap vs ${r.handle}`));
   out("  " + dim("your delete token is in ~/.devwrap/state.json."));
   return { handle: r.handle, url: r.url };
