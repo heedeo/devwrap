@@ -47,7 +47,7 @@ export interface CollectOptions {
   home?: string;
   now?: Date;
   onProgress?: (msg: string) => void;
-  /** Overall time limit. Default 60 s. On timeout collect() rejects with CollectTimeoutError. */
+  /** Overall time limit. Default 5 min: a heavy Cursor or Claude history on a slow laptop can take over 60 s. On timeout collect() rejects with CollectTimeoutError. */
   timeoutMs?: number;
 }
 
@@ -58,7 +58,7 @@ export { CollectTimeoutError };
  * "COLLECT_TIMEOUT") when the run takes longer than `timeoutMs`.
  */
 export async function collect(opts: CollectOptions): Promise<Stats> {
-  const ms = opts.timeoutMs ?? 60_000;
+  const ms = opts.timeoutMs ?? 300_000;
   setDeadline(ms);
   let timer: NodeJS.Timeout | undefined;
   // Loops check the deadline themselves. The timer covers a stuck await.
